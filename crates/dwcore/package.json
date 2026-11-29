@@ -1,0 +1,16 @@
+{
+  "name": "@darkwrite/core",
+  "version": "2.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "napi build --platform --esm --output-dir ./dist",
+    "build:release": "napi build --platform --esm --release --output-dir ./dist"
+  },
+  "napi": {
+    "binaryName": "dwcore"
+  },
+  "license": "MPL-2.0",
+  "type": "module"
+}

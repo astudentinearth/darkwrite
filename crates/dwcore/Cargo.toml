@@ -1,6 +1,15 @@
 [package]
 name = "dwcore"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
+napi = "3.16.3"
+napi-derive = "3.7.2"
+
+[build-dependencies]
+napi-build = "2"
+
