@@ -7,8 +7,13 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-napi = "3.16.3"
+napi = { version = "3.16.3", features = ["async", "error_anyhow"]}
 napi-derive = "3.7.2"
+serde = { version = "1", features = ["derive"]}
+tokio = { version = "1.54.1", features = ["full"] }
+toml = "1.2.3"
+anyhow = { version = "1" }
+thiserror = "2"
 
 [build-dependencies]
 napi-build = "2"
