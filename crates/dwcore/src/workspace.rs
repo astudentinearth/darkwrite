@@ -1,6 +1,7 @@
 mod workspace_manifest;
+use crate::config;
 use std::path::{Path, PathBuf};
-use tokio::fs::{create_dir, read, remove_dir_all, try_exists};
+use tokio::fs::{create_dir, read, read_to_string, remove_dir_all, try_exists};
 
 use thiserror::Error;
 use workspace_manifest::*;
@@ -11,23 +12,28 @@ use crate::fs::write_atomic;
 pub enum WorkspaceError {
     #[error("Invalid workspace manifest file: {0}")]
     InvalidManifest(String),
+
     #[error("Failed to serialize manifest file: {0}")]
     ManifestSerializationError(#[from] toml::ser::Error),
+
     #[error("Workspace manifest is missing.")]
     NoManifest,
+
     #[error("Database file was not created by Darkwrite.")]
     UnknownDatabase,
+
     #[error("Workspace belongs to a newer version of Darkwrite.")]
     Downgrade,
+
     #[error("Cannot access workspace directory.")]
     Access,
+
     #[error("IO error: {0}")]
     IOError(#[from] std::io::Error),
+
     #[error("Write error: {0}")]
     WriteError(#[from] crate::fs::WriteError),
 }
-
-const DW_DATA_DIR: &'static str = ".darkwrite";
 
 struct WorkspaceFs {
     root_dir: Box<Path>,
@@ -43,9 +49,13 @@ pub struct Workspace {
 impl WorkspaceFs {
     fn new(dir: &str) -> WorkspaceFs {
         let path = Path::new(dir);
-        let data_dir = path.join(DW_DATA_DIR).into_boxed_path();
+        let data_dir = path
+            .join(config::WORKSPACE_DATA_DIRECTORY)
+            .into_boxed_path();
         Self {
-            manifest_path: data_dir.join("workspace.toml").into_boxed_path(),
+            manifest_path: data_dir
+                .join(config::WORKSPACE_MANIFEST_FILENAME)
+                .into_boxed_path(),
             data_dir: data_dir,
             root_dir: Box::from(path),
         }
@@ -57,6 +67,42 @@ impl WorkspaceFs {
 
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
+    }
+
+    /// Reads the workspace information out of its manifest file.
+    /// Returns a parsed `WorkspaceInfo` on success.
+    /// ## Errors
+    /// - WorkspaceError::InvalidManifest if the file is malformed, either by structure or encoding.
+    /// - WorkspaceError::NoManifest if the file does not exist.
+    /// - WorkspaceError::IOError for filesystem errors we otherwise don't recognize.
+    /// - WorkspaceError::Access if we don't have the permissions to read that file.
+    pub async fn read_manifest(&self) -> Result<WorkspaceInfo, WorkspaceError> {
+        let text =
+            read_to_string(&self.manifest_path)
+                .await
+                .map_err(|error| match error.kind() {
+                    std::io::ErrorKind::InvalidData => {
+                        WorkspaceError::InvalidManifest(error.to_string())
+                    }
+                    std::io::ErrorKind::NotFound => WorkspaceError::NoManifest,
+                    std::io::ErrorKind::PermissionDenied => WorkspaceError::Access,
+                    _ => WorkspaceError::IOError(error),
+                })?;
+
+        Ok(WorkspaceInfo::from_toml(&text)?)
+    }
+
+    /// Saves a workspace manifest.
+    /// ## Errors
+    /// `WorkspaceError::IO` or `WorkspaceError::WriteError` if the write fails.
+    /// `WorkspaceError::ManifestSerializationError` if serialization fails.
+    pub async fn save_manifest(&self, manifest: &WorkspaceInfo) -> Result<(), WorkspaceError> {
+        write_atomic(
+            self.manifest_path.to_path_buf(),
+            manifest.to_toml()?.into_bytes(),
+        )
+        .await?;
+        Ok(())
     }
 }
 
@@ -77,21 +123,12 @@ impl Workspace {
         }
 
         if !try_exists(&fs.manifest_path).await? {
-            write_atomic(
-                fs.manifest_path.to_path_buf(),
-                WorkspaceInfo::default().to_string()?.into_bytes(),
-            )
-            .await?
+            fs.save_manifest(&WorkspaceInfo::default()).await?;
         }
 
-        let meta = WorkspaceInfo::from_str(&String::from_utf8_lossy(
-            &read(fs.manifest_path.to_path_buf()).await?,
-        ))?;
+        let meta = fs.read_manifest().await?;
 
-        Ok(Workspace {
-            fs: WorkspaceFs::new(dir.as_str()),
-            meta: meta,
-        })
+        Ok(Workspace { fs: fs, meta: meta })
     }
 
     //pub async fn check(dir: String) -> Result<(), WorkspaceError> {}
