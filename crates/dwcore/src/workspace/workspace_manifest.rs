@@ -1,11 +1,11 @@
 use std::fmt::Display;
 
 use napi_derive::napi;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::workspace::WorkspaceError;
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone, Serialize)]
 #[napi(object)]
 pub struct WorkspaceInfo {
     pub name: String,
@@ -16,6 +16,17 @@ impl WorkspaceInfo {
     pub fn from_str(data: &str) -> Result<WorkspaceInfo, WorkspaceError> {
         toml::from_str::<WorkspaceInfo>(data)
             .map_err(|e| WorkspaceError::InvalidManifest(e.message().into()))
+    }
+
+    pub fn to_string(&self) -> Result<String, WorkspaceError> {
+        Ok(toml::to_string(self)?)
+    }
+
+    pub fn default() -> WorkspaceInfo {
+        WorkspaceInfo {
+            name: String::from("My workspace"),
+            version: 1,
+        }
     }
 }
 
