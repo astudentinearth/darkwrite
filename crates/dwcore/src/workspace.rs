@@ -139,17 +139,82 @@ impl Workspace {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[tokio::test]
-    pub async fn test_create() {
+
+    fn get_test_workspace_path() -> String {
         let test_dir = String::from(
             std::env::temp_dir()
-                .join(".dw-test-workspace")
+                .join(format!(
+                    "dw-test-workspace-{}",
+                    uuid::Uuid::new_v4().to_string()
+                ))
                 .to_str()
                 .unwrap(),
         );
-        let _ = remove_dir_all(&test_dir).await;
+
+        if std::fs::exists(&test_dir).unwrap() {
+            std::fs::remove_dir_all(&test_dir).unwrap();
+        }
+        test_dir
+    }
+
+    /// Remove the test workspace. The existing String
+    /// instance is moved to prevent accidental re-use
+    /// within the test scope.
+    fn remove_test_workspace(test_dir: String) {
+        std::fs::remove_dir_all(test_dir).unwrap();
+    }
+
+    #[tokio::test]
+    pub async fn test_create() {
+        let test_dir = get_test_workspace_path();
         let workspace_result = Workspace::create(&test_dir).await;
         assert!(workspace_result.is_ok());
-        remove_dir_all(&test_dir).await.unwrap();
+        remove_test_workspace(test_dir);
+    }
+
+    #[tokio::test]
+    pub async fn test_read_manifest() {
+        let test_dir = get_test_workspace_path();
+        let fs = WorkspaceFs::new(&test_dir);
+        std::fs::create_dir_all(fs.data_dir()).unwrap();
+        std::fs::write(
+            &fs.manifest_path,
+            WorkspaceInfo {
+                name: "Some workspace".into(),
+                version: WorkspaceInfo::current_version(),
+            }
+            .to_toml()
+            .unwrap()
+            .as_bytes(),
+        )
+        .unwrap();
+
+        let read = fs.read_manifest().await.unwrap();
+        assert_eq!(read.name.as_str(), "Some workspace");
+        assert_eq!(read.version, WorkspaceInfo::current_version());
+        remove_test_workspace(test_dir);
+    }
+
+    #[tokio::test]
+    pub async fn test_save_manifest() {
+        let test_dir = get_test_workspace_path();
+        let workspace = Workspace::create(&test_dir).await.unwrap();
+        let manifest = WorkspaceInfo {
+            name: String::from("Renamed workspace"),
+            version: WorkspaceInfo::current_version(),
+        };
+        let result = workspace.fs.save_manifest(&manifest).await;
+
+        assert!(result.is_ok());
+
+        // read the file back to verify
+        let saved = read_to_string(&workspace.fs.manifest_path)
+            .await
+            .map(|text| WorkspaceInfo::from_toml(&text).unwrap())
+            .unwrap();
+
+        assert_eq!(saved.name, String::from("Renamed workspace"));
+        assert_eq!(saved.version, WorkspaceInfo::current_version());
+        remove_test_workspace(test_dir);
     }
 }
