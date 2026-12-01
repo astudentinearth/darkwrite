@@ -1,7 +1,7 @@
 mod workspace_manifest;
-use crate::config;
+use crate::{config, fs::is_dir_empty};
 use std::path::{Path, PathBuf};
-use tokio::fs::{create_dir, read, read_to_string, remove_dir_all, try_exists};
+use tokio::fs::{create_dir, create_dir_all, read_dir, read_to_string, try_exists};
 
 use thiserror::Error;
 use workspace_manifest::*;
@@ -33,8 +33,12 @@ pub enum WorkspaceError {
 
     #[error("Write error: {0}")]
     WriteError(#[from] crate::fs::WriteError),
+
+    #[error("Cannot initialize workspace in nonempty .darkwrite")]
+    NonEmptyDataDir,
 }
 
+/// Provides a dedicated interface for file operations within a workspace directory.
 struct WorkspaceFs {
     root_dir: Box<Path>,
     data_dir: Box<Path>,
@@ -104,6 +108,12 @@ impl WorkspaceFs {
         .await?;
         Ok(())
     }
+
+    /// Checks whether the .darkwrite directory has files. Returns Result<true> if
+    /// empty, Result<false> if not. If an IO error is hit, it's propagated.
+    pub async fn is_data_dir_empty(&self) -> Result<bool, WorkspaceError> {
+        Ok(is_dir_empty(self.data_dir()).await?)
+    }
 }
 
 impl Workspace {
@@ -111,33 +121,39 @@ impl Workspace {
         &self.meta.name
     }
 
+    /// Creates a workspace in the given directory. If the directory
+    /// does not exist, it will be created recursively. Returns a `Workspace`
+    /// upon success.
+    ///
+    /// # Errors
+    /// - `WorkspaceError::NonEmptyDataDir` -> when the `.darkwrite` subdirectory
+    /// has files. We reject workspace creation in such directories.
+    /// - `WorkspaceError::IOError` -> unhandled IO errors.
+    /// - `WorkspaceError::WriteError` -> if writing a file fails for whatever reason.
     pub async fn create(dir: &String) -> Result<Workspace, WorkspaceError> {
         let fs = WorkspaceFs::new(dir.as_str());
 
-        if !try_exists(fs.root_dir()).await? {
-            create_dir(fs.root_dir()).await?;
+        // ensure the directory structure
+        create_dir_all(fs.data_dir()).await?;
+
+        // reject creation if there are files
+        if !is_dir_empty(fs.data_dir()).await? {
+            return Err(WorkspaceError::NonEmptyDataDir);
         }
 
-        if !try_exists(fs.data_dir()).await? {
-            create_dir(fs.data_dir()).await?;
-        }
+        let meta = WorkspaceInfo::default();
+        fs.save_manifest(&meta).await?;
 
-        if !try_exists(&fs.manifest_path).await? {
-            fs.save_manifest(&WorkspaceInfo::default()).await?;
-        }
-
-        let meta = fs.read_manifest().await?;
+        //TODO: Initialize an SQLite database here before returning.
 
         Ok(Workspace { fs: fs, meta: meta })
     }
-
-    //pub async fn check(dir: String) -> Result<(), WorkspaceError> {}
-
-    //pub async fn open(dir: String) -> Result<Workspace, WorkspaceError> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs::DirEntry;
+
     use super::*;
 
     fn get_test_workspace_path() -> String {
@@ -164,11 +180,69 @@ mod tests {
         std::fs::remove_dir_all(test_dir).unwrap();
     }
 
+    /// happy path test for create
     #[tokio::test]
     pub async fn test_create() {
         let test_dir = get_test_workspace_path();
         let workspace_result = Workspace::create(&test_dir).await;
         assert!(workspace_result.is_ok());
+
+        remove_test_workspace(test_dir);
+    }
+
+    /// should reject workspace creation when a nonempty data dir is present
+    #[tokio::test]
+    pub async fn test_create_nonempty_data_dir() {
+        let test_dir = get_test_workspace_path();
+        let fs = WorkspaceFs::new(&test_dir);
+
+        create_dir_all(fs.data_dir()).await.unwrap();
+
+        // toss some nonsense file in there
+        write_atomic(
+            fs.data_dir().join("this should not be here.txt"),
+            "foo".into(),
+        )
+        .await
+        .unwrap();
+
+        let result = Workspace::create(&test_dir).await;
+        match result {
+            Ok(_) => assert!(false),
+            Err(err) => assert!(matches!(err, WorkspaceError::NonEmptyDataDir)),
+        }
+
+        // the directory should also stay untouched
+        let files: Vec<DirEntry> = fs
+            .data_dir()
+            .read_dir()
+            .unwrap()
+            .map(|x| x.unwrap())
+            .collect();
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].file_name(), "this should not be here.txt");
+        remove_test_workspace(test_dir);
+    }
+
+    /// should reject workspace creation when the data path is a regular file
+    #[tokio::test]
+    pub async fn test_create_data_dir_is_file() {
+        let test_dir = get_test_workspace_path();
+        let fs = WorkspaceFs::new(&test_dir);
+
+        create_dir_all(fs.root_dir()).await.unwrap();
+        std::fs::write(fs.data_dir(), "foo").unwrap();
+
+        let result = Workspace::create(&test_dir).await;
+        match result {
+            Ok(_) => assert!(false),
+            Err(err) => assert!(matches!(err, WorkspaceError::IOError(_))),
+        }
+
+        assert!(fs.data_dir().is_file());
+        assert_eq!(read_to_string(fs.data_dir()).await.unwrap(), "foo");
+
         remove_test_workspace(test_dir);
     }
 

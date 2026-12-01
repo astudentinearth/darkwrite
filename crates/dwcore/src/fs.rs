@@ -1,4 +1,7 @@
-use std::{io::Write, path::PathBuf};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+};
 use thiserror::Error;
 
 use atomic_write_file::AtomicWriteFile;
@@ -20,4 +23,12 @@ pub async fn write_atomic(path: PathBuf, data: Vec<u8>) -> Result<(), WriteError
     })
     .await??;
     Ok(())
+}
+
+pub async fn is_dir_empty(path: &Path) -> Result<bool, std::io::Error> {
+    Ok(tokio::fs::read_dir(path)
+        .await?
+        .next_entry()
+        .await?
+        .is_none())
 }

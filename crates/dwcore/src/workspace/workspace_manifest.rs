@@ -32,6 +32,13 @@ impl WorkspaceInfo {
     pub fn current_version() -> i32 {
         crate::config::CURRENT_WORKSPACE_REVISION
     }
+
+    pub fn with_name(name: &str) -> WorkspaceInfo {
+        WorkspaceInfo {
+            name: name.into(),
+            version: WorkspaceInfo::current_version(),
+        }
+    }
 }
 
 #[cfg(test)]
