@@ -1,5 +1,3 @@
-use std::fmt::Display;
-
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 
