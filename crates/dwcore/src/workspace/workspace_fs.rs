@@ -1,7 +1,10 @@
 use super::*;
-use crate::{config, fs::is_dir_empty};
-use std::path::Path;
-use tokio::fs::{create_dir_all, read_to_string};
+use crate::{
+    config::{self, WORKSPACE_ICON_EXT_PRIORITY, WORKSPACE_WALLPAPER_EXT_PRIORITY},
+    fs::is_dir_empty,
+};
+use std::path::{Path, PathBuf};
+use tokio::fs::{create_dir_all, read_to_string, try_exists};
 
 /// Provides a dedicated interface for file operations within a workspace directory.
 pub struct WorkspaceFs {
@@ -82,6 +85,38 @@ impl WorkspaceFs {
     pub async fn create_default_directories(&self) -> Result<(), std::io::Error> {
         create_dir_all(self.data_dir()).await
     }
+
+    /// Returns the first prioritized path for a special data file.
+    /// Use this to get things like the workspace icon, which has
+    /// multiple valid choices. The first encounter will be returned
+    /// without checking others. Returns `None` if no file matches.
+    async fn get_special_file(
+        &self,
+        file_name_without_ext: &str,
+        extensions: &[&str],
+    ) -> Option<Box<Path>> {
+        for ext in extensions {
+            let path =
+                PathBuf::from(self.data_dir()).join(format!("{}.{}", file_name_without_ext, ext));
+
+            if !try_exists(&path).await.unwrap_or_else(|_| false) {
+                continue;
+            } else {
+                return Some(path.into_boxed_path());
+            }
+        }
+        None
+    }
+
+    pub async fn get_icon_path(&self) -> Option<Box<Path>> {
+        self.get_special_file("icon", &WORKSPACE_ICON_EXT_PRIORITY)
+            .await
+    }
+
+    pub async fn get_wallpaper_path(&self) -> Option<Box<Path>> {
+        self.get_special_file("wallpaper", &WORKSPACE_WALLPAPER_EXT_PRIORITY)
+            .await
+    }
 }
 
 #[cfg(test)]
@@ -133,5 +168,58 @@ mod tests {
         assert_eq!(saved.name, String::from("Renamed workspace"));
         assert_eq!(saved.version, WorkspaceInfo::current_version());
         remove_test_workspace(test_dir);
+    }
+
+    #[tokio::test]
+    pub async fn test_get_special_file() -> Result<(), Box<dyn std::error::Error>> {
+        let test_dir = TestDirectory::new();
+        let fs = WorkspaceFs::new(test_dir.as_ref());
+        fs.create_default_directories().await?;
+
+        // empty case
+        let result_empty = fs.get_icon_path().await;
+        assert!(matches!(result_empty, None));
+
+        // create dummy files
+
+        std::fs::write(
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[0])),
+            &[0],
+        )?;
+        std::fs::write(
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[1])),
+            &[1],
+        )?;
+        std::fs::write(
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[2])),
+            &[2],
+        )?;
+
+        let result_0 = fs.get_icon_path().await.unwrap();
+        assert_eq!(
+            result_0,
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[0]))
+                .into_boxed_path()
+        );
+
+        // remove first file
+        std::fs::remove_file(
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[0])),
+        )?;
+
+        let result_1 = fs.get_icon_path().await.unwrap();
+        assert_eq!(
+            result_1,
+            fs.data_dir()
+                .join(format!("icon.{}", WORKSPACE_ICON_EXT_PRIORITY[1]))
+                .into_boxed_path()
+        );
+
+        Ok(())
     }
 }
