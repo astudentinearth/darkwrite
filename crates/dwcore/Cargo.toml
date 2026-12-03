@@ -16,9 +16,9 @@ anyhow = { version = "1" }
 thiserror = "2"
 atomic-write-file = "0.3.1"
 uuid = { version = "1", features = ["std", "v4"] }
-diesel = { version = "2.4.0", features = ["returning_clauses_for_sqlite_3_35"]  }
+diesel = { version = "2.4.0", features = ["returning_clauses_for_sqlite_3_35", "chrono"]  }
 diesel-async = { version = "0.10.0", features = ["sqlite"] }
-diesel-derive-enum = "2.1.0"
+diesel-derive-enum = { version ="2.1.0", features = ["sqlite"]}
 chrono = { version = "0.4.45", features = ["serde", "wasmbind"]}
 fractional_index = "2"
 
