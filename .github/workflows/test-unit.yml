@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/*/src/**/*"
       - "packages/*/package.json"
+      - "crates/*/src/**/*"
       - "pnpm-lock.yaml"
       - "package.json"
       - "turbo.json"
@@ -33,7 +34,10 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
-      
+     
+      - name: Setup Rust toolchain
+        run:  rustup update stable && rustup default stable
+
       - name: Setup pnpm
         uses: pnpm/setup@v2
 

@@ -21,6 +21,7 @@ diesel-async = { version = "0.10.0", features = ["sqlite"] }
 diesel-derive-enum = { version ="2.1.0", features = ["sqlite"]}
 chrono = { version = "0.4.45", features = ["serde", "wasmbind"]}
 fractional_index = "2"
+libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 
 [build-dependencies]
 napi-build = "2"

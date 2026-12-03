@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "cargo test",
     "build": "napi build --platform --esm --output-dir ./dist",
     "build:release": "napi build --platform --esm --release --output-dir ./dist"
   },
