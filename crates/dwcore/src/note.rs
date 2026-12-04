@@ -1,8 +1,44 @@
 use chrono::{DateTime, Utc};
-use diesel::HasQuery;
+use diesel::{FromSqlRow, HasQuery, deserialize::FromSql, sql_types::Json, sqlite::Sqlite};
 use napi_derive::napi;
+use serde::{Deserialize, Serialize};
 
 use crate::rank::Rank;
+use crate::sql::JsonType;
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "snake_case", tag = "style")]
+#[napi]
+pub enum FontStyle {
+    Sans,
+    Serif,
+    Mono,
+    Custom(String),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromSqlRow)]
+#[serde(default, rename_all = "camelCase")]
+#[napi(object)]
+#[diesel(sql_type = Json)]
+pub struct NoteAttributes {
+    pub font: FontStyle,
+    pub background_color: Option<String>,
+    pub text_color: Option<String>,
+    pub cover_file_id: Option<String>,
+    pub wide_page: bool,
+}
+
+impl Default for NoteAttributes {
+    fn default() -> Self {
+        Self {
+            font: FontStyle::Sans,
+            background_color: None,
+            text_color: None,
+            cover_file_id: None,
+            wide_page: false,
+        }
+    }
+}
 
 #[napi(string_enum = "snake_case")]
 #[derive(Debug, Copy, Clone, diesel_derive_enum::DbEnum)]
@@ -27,11 +63,9 @@ pub struct Note {
     trashed_at: Option<DateTime<Utc>>,
     order: Rank,
     favorite_order: Rank,
+    attributes: JsonType<NoteAttributes>,
 }
 
-/// Public data type for frontend use.
-/// Makes everything a primitive to prevent Redux
-/// from complaining lol
 #[napi(object)]
 pub struct NoteDTO {
     pub id: String,
@@ -46,6 +80,7 @@ pub struct NoteDTO {
     pub trashed_at: Option<String>,
     pub order: String,
     pub favorite_order: String,
+    pub attributes: NoteAttributes,
 }
 
 impl From<Note> for NoteDTO {
@@ -63,6 +98,22 @@ impl From<Note> for NoteDTO {
             trashed_at: value.trashed_at.map(|d| d.to_rfc3339()),
             order: value.order.to_string(),
             favorite_order: value.favorite_order.to_string(),
+            attributes: value.attributes.0,
         }
     }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(tag = "type", content = "value")]
+pub enum NoteContent {
+    Document(serde_json::Value),
+    Database, //TODO
+    FileAlias { id: String },
+}
+
+#[derive(Debug, Clone, HasQuery)]
+#[diesel(table_name = crate::schema::note_content)]
+pub struct NoteContentRow {
+    pub note_id: String,
+    pub content: JsonType<NoteContent>,
 }

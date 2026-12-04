@@ -8,6 +8,7 @@ use diesel::{
     sqlite::Sqlite,
 };
 use fractional_index::FractionalIndex;
+use napi::bindgen_prelude::ToNapiValue;
 
 #[derive(AsExpression, FromSqlRow, Debug, Clone)]
 #[diesel(sql_type = Text)]

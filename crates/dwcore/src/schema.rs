@@ -1,12 +1,8 @@
-use diesel::{sql_types::*, table};
-
-use crate::{
-    note::{NoteType, NoteTypeMapping},
-    rank::Rank,
-};
-use chrono::{DateTime, Utc};
+use diesel::{joinable, table};
 
 table! {
+  use diesel::sql_types::*;
+  use crate::note::NoteTypeMapping;
   note (id) {
       id -> Text,
       parent_id -> Nullable<Text>,
@@ -19,6 +15,48 @@ table! {
       modified_at-> TimestamptzSqlite,
       trashed_at-> Nullable<TimestamptzSqlite>,
       order-> Text,
-      favorite_order -> Text
+      favorite_order -> Text,
+      attributes -> Json
   }
 }
+
+table! {
+  use crate::property::PropertyTypeMapping;
+  use diesel::sql_types::*;
+  property(id) {
+      id->Text,
+      name->Text,
+      kind-> PropertyTypeMapping
+  }
+}
+
+table! {
+    use diesel::sql_types::*;
+    property_value(property_id, note_id) {
+        property_id -> Text,
+        note_id -> Text,
+        value -> Json
+    }
+}
+
+joinable!(property_value -> note(note_id));
+joinable!(property_value -> property(property_id));
+
+table! {
+    use diesel::sql_types::*;
+    file(id) {
+        id -> Text,
+        path -> Text,
+        external -> Bool
+    }
+}
+
+table! {
+    use diesel::sql_types::*;
+    note_content(note_id) {
+        note_id -> Text,
+        content -> Json
+    }
+}
+
+joinable!(note_content -> note(note_id));

@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use std::fmt::Debug;
 use std::ops::{Deref, DerefMut};
 
-#[derive(Debug, AsExpression, FromSqlRow)]
+#[derive(Debug, AsExpression, FromSqlRow, Clone)]
 #[diesel(sql_type = Json)]
 /// Generic container for a JSON column. Implements
 /// `FromSql<T, Sqlite>` and `ToSql<T, Sqlite>` for the
@@ -16,7 +16,7 @@ use std::ops::{Deref, DerefMut};
 ///
 /// This container is transparent so you can dereference the
 /// original value directly.
-pub struct JsonType<T>(T);
+pub struct JsonType<T>(pub T);
 
 impl<T: Debug> DerefMut for JsonType<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
