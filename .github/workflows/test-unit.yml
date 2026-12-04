@@ -23,8 +23,11 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
     name: unit/integration tests and type checking
+    strategy:
+      matrix:
+        platform: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{matrix.platform}}
 
     steps:
       - name: Install node
