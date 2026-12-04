@@ -13,7 +13,7 @@ pub enum FontStyle {
     Sans,
     Serif,
     Mono,
-    Custom(String),
+    Custom(#[napi(js_name = "fontName")] String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromSqlRow)]

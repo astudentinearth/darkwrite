@@ -61,16 +61,16 @@ impl FromSql<Json, Sqlite> for DwPropertyValue {
     }
 }
 
-#[napi(js_name = "DwPropertyValue")]
+#[napi(js_name = "DwPropertyValue", discriminant_case = "snake_case")]
 pub enum DwPropertyValueN {
-    Text(String),
+    Text(#[napi(js_name = "value")] String),
     Date {
         from: Option<String>,
         to: Option<String>,
     },
-    Bool(bool),
-    File(String),
-    Number(f64),
+    Bool(#[napi(js_name = "value")] bool),
+    File(#[napi(js_name = "value")] String),
+    Number(#[napi(js_name = "value")] f64),
 }
 
 impl Into<DwPropertyValueN> for DwPropertyValue {
