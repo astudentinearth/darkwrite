@@ -37,3 +37,6 @@ coverage
 vite.config.ts.timestamp-*
 .turbo
 .direnv/
+
+# Cargo
+target/

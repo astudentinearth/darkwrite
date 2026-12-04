@@ -27,6 +27,7 @@
     "@biomejs/biome": "2.4.15",
     "@darkwrite/config": "workspace:*",
     "@types/node": "catalog:",
+    "@napi-rs/cli": "catalog:",
     "chalk": "^5.6.2",
     "husky": "^9.1.7",
     "knip": "^6.29.0",

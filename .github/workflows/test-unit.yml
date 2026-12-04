@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/*/src/**/*"
       - "packages/*/package.json"
+      - "crates/*/src/**/*"
       - "pnpm-lock.yaml"
       - "package.json"
       - "turbo.json"
@@ -22,8 +23,12 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
     name: unit/integration tests and type checking
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{matrix.platform}}
 
     steps:
       - name: Install node
@@ -33,7 +38,10 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
-      
+     
+      - name: Setup Rust toolchain
+        run:  rustup update stable && rustup default stable
+
       - name: Setup pnpm
         uses: pnpm/setup@v2
 
