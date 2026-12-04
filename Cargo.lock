@@ -283,6 +283,7 @@ dependencies = [
  "napi-build",
  "napi-derive",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "toml",
@@ -574,6 +575,7 @@ checksum = "3638796ff28754eaeca96cda32e0c4e2e30b83d0e53f32a4537d6a8bcf15f532"
 dependencies = [
  "anyhow",
  "bitflags",
+ "chrono",
  "ctor",
  "futures",
  "libc",
