@@ -25,6 +25,7 @@ jobs:
   test:
     name: unit/integration tests and type checking
     strategy:
+      fail-fast: false
       matrix:
         platform: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{matrix.platform}}
