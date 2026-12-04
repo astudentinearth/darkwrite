@@ -1,12 +1,16 @@
 use diesel::deserialize::{FromSql, FromSqlRow};
 use diesel::expression::AsExpression;
 use diesel::serialize::IsNull;
+use diesel::sql_types::Text;
 use diesel::sqlite::SqliteValue;
 use diesel::{serialize::ToSql, sql_types::Json, sqlite::Sqlite};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::fmt::Debug;
 use std::ops::{Deref, DerefMut};
+use std::str::FromStr;
+
+// JSON
 
 #[derive(Debug, AsExpression, FromSqlRow, Clone)]
 #[diesel(sql_type = Json)]
@@ -48,9 +52,48 @@ impl<T: Serialize + DeserializeOwned + Debug> FromSql<Json, Sqlite> for JsonType
     }
 }
 
+// UUID
+
+#[derive(Debug, Clone, Copy, FromSqlRow, AsExpression, Eq, PartialEq, Hash)]
+#[diesel(sql_type = Text)]
+pub struct SqlUuid(pub uuid::Uuid);
+
+impl Deref for SqlUuid {
+    type Target = uuid::Uuid;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl From<uuid::Uuid> for SqlUuid {
+    fn from(value: uuid::Uuid) -> Self {
+        Self(value)
+    }
+}
+
+impl FromSql<Text, Sqlite> for SqlUuid {
+    fn from_sql(mut value: SqliteValue<'_, '_, '_>) -> diesel::deserialize::Result<Self> {
+        Ok(Self(uuid::Uuid::from_str(value.read_text())?))
+    }
+}
+
+impl ToSql<Text, Sqlite> for SqlUuid {
+    fn to_sql<'b>(
+        &'b self,
+        out: &mut diesel::serialize::Output<'b, '_, Sqlite>,
+    ) -> diesel::serialize::Result {
+        out.set_value(self.0.to_string());
+        Ok(IsNull::No)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use diesel::{Connection, RunQueryDsl, SqliteConnection};
+    use diesel::{
+        Connection, RunQueryDsl, SqliteConnection, expression::TypedExpressionType,
+        sql_types::SqlType,
+    };
 
     use super::*;
 
@@ -88,5 +131,17 @@ mod tests {
 
         assert_eq!(case1_ret.0, case1.0);
         assert_eq!(case2_ret.0, case2.0);
+    }
+
+    #[test]
+    fn test_uuid_serialization() {
+        let mut db = SqliteConnection::establish(":memory:").expect("open in memory db");
+        let u: SqlUuid = uuid::Uuid::new_v4().into();
+
+        let ret: SqlUuid = diesel::select(AsExpression::<Text>::as_expression(&u))
+            .get_result(&mut db)
+            .expect("return from sql");
+
+        assert_eq!(u, ret);
     }
 }
