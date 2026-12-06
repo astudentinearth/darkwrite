@@ -1,0 +1,74 @@
+diff --git a/crates/dwcore/src/schema.rs b/crates/dwcore/src/schema.rs
+index 92c08470..1f40c841 100644
+--- a/crates/dwcore/src/schema.rs
++++ b/crates/dwcore/src/schema.rs
+@@ -19,61 +19,61 @@ diesel::table! {
+     use crate::note::*;
+     use crate::property::*;
+ 
+     note (id) {
+         id -> Text,
+         parent_id -> Nullable<Text>,
+-        kind -> Text,
++        kind -> NoteTypeMapping,
+         title -> Text,
+         icon -> Nullable<Text>,
+         is_favorite -> Bool,
+         is_trashed -> Bool,
+-        created_at -> Timestamp,
+-        modified_at -> Timestamp,
+-        trashed_at -> Nullable<Timestamp>,
++        created_at -> TimestamptzSqlite,
++        modified_at -> TimestamptzSqlite,
++        trashed_at -> Nullable<TimestamptzSqlite>,
+         order -> Text,
+         favorite_order -> Text,
+-        attributes -> Text,
++        attributes -> Json,
+     }
+ }
+ 
+ diesel::table! {
+     use diesel::sql_types::*;
+     use crate::sql::*;
+     use crate::note::*;
+     use crate::property::*;
+ 
+     note_content (note_id) {
+         note_id -> Text,
+-        content -> Text,
++        content -> Json,
+     }
+ }
+ 
+ diesel::table! {
+     use diesel::sql_types::*;
+     use crate::sql::*;
+     use crate::note::*;
+     use crate::property::*;
+ 
+     property (id) {
+         id -> Text,
+         name -> Text,
+-        kind -> Text,
++        kind -> PropertyTypeMapping,
+     }
+ }
+ 
+ diesel::table! {
+     use diesel::sql_types::*;
+     use crate::sql::*;
+     use crate::note::*;
+     use crate::property::*;
+ 
+     property_value (property_id, note_id) {
+         property_id -> Text,
+         note_id -> Text,
+-        value -> Text,
++        value -> Json,
+     }
+ }
+ 
+ diesel::joinable!(note_content -> note (note_id));
+ diesel::joinable!(property_value -> note (note_id));
+ diesel::joinable!(property_value -> property (property_id));
