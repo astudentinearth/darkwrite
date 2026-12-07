@@ -1,6 +1,10 @@
-use diesel::{Connection, SelectableHelper, SqliteConnection};
+use diesel::{
+    Connection, ExpressionMethods, HasQuery, QueryDsl, SelectableHelper, SqliteConnection,
+    SqliteExpressionMethods,
+};
 
-use crate::note::{NoteContent, NoteContentRow};
+use crate::db::DbError;
+use crate::note::{DwNotePatch, NoteContent, NoteContentRow};
 use crate::{db::DbResult, note::DwNote};
 
 pub struct NoteDAO<'a> {
@@ -14,12 +18,20 @@ use crate::schema::{
 
 use diesel::query_dsl::RunQueryDsl;
 
-pub struct NoteWithContent(DwNote, NoteContentRow);
+pub struct DwNoteWithContent(DwNote, NoteContentRow);
+
+/// Pairs a T with a String identifier.
+pub struct PatchItem<T>(pub String, pub T);
 
 impl NoteDAO<'_> {
-    pub fn create(&mut self, note: &DwNote, content: &NoteContentRow) -> DbResult<NoteWithContent> {
+    /// Inserts a note and its corresponding content row to the database.
+    pub fn create(
+        &mut self,
+        note: &DwNote,
+        content: &NoteContentRow,
+    ) -> DbResult<DwNoteWithContent> {
         self.conn.transaction(|tx| {
-            Ok(NoteWithContent(
+            Ok(DwNoteWithContent(
                 diesel::insert_into(note_table)
                     .values(note)
                     .returning(DwNote::as_returning())
@@ -30,6 +42,39 @@ impl NoteDAO<'_> {
                     .get_result(tx)?,
             ))
         })
+    }
+
+    /// Updates a note. **The patch must not be empty/default.**
+    pub fn update(&mut self, id: &str, patch: &DwNotePatch) -> DbResult<DwNote> {
+        Ok(diesel::update(note_table.find(id))
+            .set(patch)
+            .returning(DwNote::as_returning())
+            .get_result(self.conn)?)
+    }
+
+    /// Updates many notes within a transaction (either all of them are updated,
+    /// or none of them.) **Neither patch should be empty/default.**
+    pub fn update_all(&mut self, items: &[PatchItem<DwNotePatch>]) -> DbResult<Vec<DwNote>> {
+        let mut list: Vec<DwNote> = vec![];
+        self.conn.transaction(|tx| -> Result<(), DbError> {
+            let mut dao = NoteDAO { conn: tx };
+            for item in items.iter() {
+                list.push(dao.update(&item.0, &item.1)?);
+            }
+            Ok(())
+        })?;
+        Ok(list)
+    }
+
+    pub fn find_all(&mut self) -> DbResult<Vec<DwNote>> {
+        Ok(DwNote::query().load(self.conn)?)
+    }
+
+    /// Get direct children of a note, without deterministic order.
+    pub fn find_children(&mut self, parent_id: &Option<String>) -> DbResult<Vec<DwNote>> {
+        Ok(DwNote::query()
+            .filter(note::parent_id.is(parent_id))
+            .load(self.conn)?)
     }
 }
 
