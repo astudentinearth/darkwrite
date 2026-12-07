@@ -6,7 +6,11 @@ import { join } from "node:path";
 const tmp = tmpdir();
 readdirSync(tmp)
   .filter((f) => f.startsWith(".dwtest-"))
-  .forEach((f) => unlinkSync(join(tmp, f)));
+  .forEach((f) => {
+    try {
+      unlinkSync(join(tmp, f));
+    } catch {}
+  });
 
 vi.mock("@electron-toolkit/utils", () => ({
   is: {

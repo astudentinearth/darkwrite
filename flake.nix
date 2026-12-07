@@ -25,6 +25,8 @@
             zsh
             pnpm_12
             fpm
+            diesel-cli
+            rustup
             imagemagick # frequently used for conversions
           ];
 

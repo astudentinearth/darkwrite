@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - crates/dwcore
 
 allowBuilds:
   '@swc/core': true
@@ -8,6 +9,7 @@ allowBuilds:
   esbuild: true
 
 catalog:
+  '@napi-rs/cli': ^3
   '@tailwindcss/vite': ^4.2
   '@tiptap/core': ^3.22.4
   '@types/lodash': ^4.17.23
