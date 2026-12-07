@@ -10,7 +10,7 @@ use diesel::{
 use fractional_index::FractionalIndex;
 use napi::bindgen_prelude::ToNapiValue;
 
-#[derive(AsExpression, FromSqlRow, Debug, Clone, Default)]
+#[derive(AsExpression, FromSqlRow, Debug, Clone, Default, PartialEq)]
 #[diesel(sql_type = Text)]
 pub struct Rank(pub FractionalIndex);
 

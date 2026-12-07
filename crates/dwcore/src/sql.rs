@@ -12,7 +12,7 @@ use std::str::FromStr;
 
 // JSON
 
-#[derive(Debug, AsExpression, FromSqlRow, Clone)]
+#[derive(Debug, AsExpression, FromSqlRow, Clone, PartialEq)]
 #[diesel(sql_type = Json)]
 /// Generic container for a JSON column. Implements
 /// `FromSql<T, Sqlite>` and `ToSql<T, Sqlite>` for the

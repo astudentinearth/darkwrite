@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::rank::Rank;
 use crate::sql::JsonType;
 
-#[derive(Clone, Serialize, Deserialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "snake_case", tag = "style")]
 #[napi]
 pub enum FontStyle {
@@ -20,7 +20,7 @@ pub enum FontStyle {
     Custom(#[napi(js_name = "fontName")] String),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromSqlRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromSqlRow, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 #[napi(object)]
 #[diesel(sql_type = Json)]
@@ -45,14 +45,14 @@ impl Default for NoteAttributes {
 }
 
 #[napi(string_enum = "snake_case")]
-#[derive(Debug, Copy, Clone, diesel_derive_enum::DbEnum)]
+#[derive(Debug, Copy, Clone, diesel_derive_enum::DbEnum, PartialEq)]
 pub enum NoteType {
     Document,
     Database,
     FileAlias,
 }
 
-#[derive(Clone, Debug, HasQuery, Insertable)]
+#[derive(Clone, Debug, HasQuery, Insertable, PartialEq)]
 #[diesel(table_name = crate::schema::note)]
 pub struct DwNote {
     id: String,
@@ -203,7 +203,7 @@ impl From<DwNote> for NoteDTO {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(tag = "type", content = "value")]
 pub enum NoteContent {
     Document(serde_json::Value),
@@ -211,7 +211,7 @@ pub enum NoteContent {
     FileAlias { id: String },
 }
 
-#[derive(Debug, Clone, HasQuery, Insertable)]
+#[derive(Debug, Clone, HasQuery, Insertable, PartialEq)]
 #[diesel(table_name = crate::schema::note_content)]
 pub struct NoteContentRow {
     pub note_id: String,

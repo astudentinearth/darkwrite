@@ -79,4 +79,53 @@ impl NoteDAO<'_> {
 }
 
 #[cfg(test)]
-mod tests {}
+mod tests {
+    use crate::{
+        db::{DwSqliteDb, create_test_database},
+        note::{DwNote, DwNotePatch, NoteContentRow, NoteType, note_dao::NoteDAO},
+        sql::JsonType,
+        test::TestResult,
+    };
+
+    #[test]
+    fn test_create() -> TestResult {
+        let mut db = create_test_database();
+        let mut dao = NoteDAO { conn: &mut db.conn };
+
+        let note = DwNote::new("Test note", NoteType::Document, None);
+        let json = serde_json::json!({"type": "doc"});
+        let _content = JsonType(crate::note::NoteContent::Document(json));
+        let content = NoteContentRow {
+            note_id: note.id.clone(),
+            content: _content,
+        };
+
+        let result = dao.create(&note, &content)?;
+        assert_eq!(result.0, note);
+        assert_eq!(result.1, content);
+        Ok(())
+    }
+
+    #[test]
+    fn test_update() -> TestResult {
+        let mut db = create_test_database();
+        let mut dao = NoteDAO { conn: &mut db.conn };
+        let note = DwNote::new("Test note", NoteType::Document, None);
+        let json = serde_json::json!({"type": "doc"});
+        let _content = JsonType(crate::note::NoteContent::Document(json));
+        let content = NoteContentRow {
+            note_id: note.id.clone(),
+            content: _content,
+        };
+
+        dao.create(&note, &content)?;
+
+        let patch = note.rename("My new note");
+        let patched_note = note.clone().patch(&patch).to_owned();
+
+        let result = dao.update(&note.id, &patch)?;
+        assert_eq!(result, patched_note);
+
+        Ok(())
+    }
+}
