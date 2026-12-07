@@ -1,4 +1,8 @@
+mod note_dao;
+
 use chrono::{DateTime, Utc};
+use diesel::prelude::Insertable;
+use diesel::query_builder::AsChangeset;
 use diesel::{FromSqlRow, HasQuery};
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
@@ -48,9 +52,9 @@ pub enum NoteType {
     FileAlias,
 }
 
-#[derive(Clone, Debug, HasQuery)]
+#[derive(Clone, Debug, HasQuery, Insertable)]
 #[diesel(table_name = crate::schema::note)]
-pub struct Note {
+pub struct DwNote {
     id: String,
     parent_id: Option<String>,
     kind: NoteType,
@@ -64,6 +68,102 @@ pub struct Note {
     order: Rank,
     favorite_order: Rank,
     attributes: JsonType<NoteAttributes>,
+}
+
+#[derive(Debug, Clone, Default, AsChangeset)]
+#[diesel(table_name = crate::schema::note)]
+pub struct DwNotePatch {
+    pub parent_id: Option<Option<String>>,
+    pub kind: Option<NoteType>,
+    pub title: Option<String>,
+    pub icon: Option<Option<String>>,
+    pub is_favorite: Option<bool>,
+    pub is_trashed: Option<bool>,
+    pub created_at: Option<DateTime<Utc>>,
+    pub modified_at: Option<DateTime<Utc>>,
+    pub trashed_at: Option<Option<DateTime<Utc>>>,
+    pub order: Option<Rank>,
+    pub favorite_order: Option<Rank>,
+    pub attributes: Option<JsonType<NoteAttributes>>,
+}
+
+impl DwNotePatch {
+    pub fn modified_now(&mut self) {
+        self.modified_at = Some(Utc::now());
+    }
+}
+
+impl DwNote {
+    pub fn new(title: &str, kind: NoteType, parent_id: Option<String>) -> Self {
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            parent_id,
+            kind,
+            title: title.into(),
+            icon: None,
+            is_favorite: false,
+            is_trashed: false,
+            created_at: Utc::now(),
+            modified_at: Utc::now(),
+            trashed_at: None,
+            order: Rank::default(),
+            favorite_order: Rank::default(),
+            attributes: JsonType(NoteAttributes::default()),
+        }
+    }
+    pub fn patch(&mut self, patch: &DwNotePatch) -> &mut Self {
+        let patch = patch.to_owned();
+        if let Some(parent_id) = patch.parent_id {
+            self.parent_id = parent_id;
+        }
+        if let Some(kind) = patch.kind {
+            self.kind = kind;
+        }
+        if let Some(title) = patch.title {
+            self.title = title;
+        }
+        if let Some(icon) = patch.icon {
+            self.icon = icon;
+        }
+        if let Some(is_favorite) = patch.is_favorite {
+            self.is_favorite = is_favorite;
+        }
+        if let Some(is_trashed) = patch.is_trashed {
+            self.is_trashed = is_trashed;
+        }
+        if let Some(created_at) = patch.created_at {
+            self.created_at = created_at;
+        }
+        if let Some(modified_at) = patch.modified_at {
+            self.modified_at = modified_at;
+        }
+        if let Some(trashed_at) = patch.trashed_at {
+            self.trashed_at = trashed_at;
+        }
+        if let Some(order) = patch.order {
+            self.order = order;
+        }
+        if let Some(favorite_order) = patch.favorite_order {
+            self.favorite_order = favorite_order;
+        }
+        if let Some(attributes) = patch.attributes {
+            self.attributes = attributes;
+        }
+        self
+    }
+    pub fn rename(&self, new_name: &str) -> DwNotePatch {
+        let mut patch = DwNotePatch::default();
+        patch.modified_now();
+        patch.title = Some(new_name.into());
+        patch
+    }
+    pub fn duplicate(&self) -> DwNote {
+        let mut dup = self.clone();
+        dup.id = uuid::Uuid::new_v4().into();
+        dup.order = dup.order.next();
+        dup.favorite_order = dup.favorite_order.next();
+        dup
+    }
 }
 
 #[napi(object)]
@@ -83,8 +183,8 @@ pub struct NoteDTO {
     pub attributes: NoteAttributes,
 }
 
-impl From<Note> for NoteDTO {
-    fn from(value: Note) -> Self {
+impl From<DwNote> for NoteDTO {
+    fn from(value: DwNote) -> Self {
         Self {
             id: value.id,
             parent_id: value.parent_id,
@@ -111,7 +211,7 @@ pub enum NoteContent {
     FileAlias { id: String },
 }
 
-#[derive(Debug, Clone, HasQuery)]
+#[derive(Debug, Clone, HasQuery, Insertable)]
 #[diesel(table_name = crate::schema::note_content)]
 pub struct NoteContentRow {
     pub note_id: String,

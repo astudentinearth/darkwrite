@@ -24,6 +24,14 @@ pub enum DbError {
     Other(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
 
+impl From<diesel::result::Error> for DbError {
+    fn from(value: diesel::result::Error) -> Self {
+        DbError::Other(Box::new(value))
+    }
+}
+
+pub type DbResult<T> = Result<T, DbError>;
+
 /// Connects to the SQLite database at `database_url`.
 /// **Enables foreign keys by default.** `DbError::ConnectionFailure`
 /// will be returned on failure.
@@ -132,9 +140,9 @@ impl DwSqliteDb {
 const SQLITE_IN_MEMORY_DB: &'static str = ":memory:";
 
 #[cfg(test)]
-pub fn create_test_database() -> SqliteConnection {
-    let mut db = connect_sqlite(SQLITE_IN_MEMORY_DB).expect("Failed to create in-memory db.");
-    apply_migrations(&mut db, MIGRATIONS).expect("Migrate test database");
+pub fn create_test_database() -> DwSqliteDb {
+    let mut db = DwSqliteDb::connect(SQLITE_IN_MEMORY_DB).unwrap();
+    db.migrate().unwrap();
     db
 }
 

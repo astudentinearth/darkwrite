@@ -10,7 +10,7 @@ use diesel::{
 use fractional_index::FractionalIndex;
 use napi::bindgen_prelude::ToNapiValue;
 
-#[derive(AsExpression, FromSqlRow, Debug, Clone)]
+#[derive(AsExpression, FromSqlRow, Debug, Clone, Default)]
 #[diesel(sql_type = Text)]
 pub struct Rank(pub FractionalIndex);
 
@@ -39,5 +39,15 @@ impl Deref for Rank {
     type Target = FractionalIndex;
     fn deref(&self) -> &Self::Target {
         &self.0
+    }
+}
+
+impl Rank {
+    pub fn next(&self) -> Self {
+        Self(FractionalIndex::new_after(&self.0))
+    }
+
+    pub fn prev(&self) -> Self {
+        Self(FractionalIndex::new_before(&self.0))
     }
 }
