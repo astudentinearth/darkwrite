@@ -2,11 +2,14 @@ mod workspace_error;
 mod workspace_fs;
 mod workspace_manifest;
 
+use std::sync::Arc;
+
+use tokio::sync::Mutex;
 pub use workspace_error::*;
 pub use workspace_fs::*;
 pub use workspace_manifest::*;
 
-use crate::fs::write_atomic;
+use crate::{db::DwSqliteDb, fs::write_atomic};
 
 #[cfg(test)]
 mod test_util;
@@ -14,6 +17,7 @@ mod test_util;
 pub struct Workspace {
     meta: WorkspaceInfo,
     fs: WorkspaceFs,
+    db: Arc<Mutex<DwSqliteDb>>,
 }
 
 impl Workspace {
@@ -30,6 +34,7 @@ impl Workspace {
     /// has files. We reject workspace creation in such directories.
     /// - `WorkspaceError::IOError` -> unhandled IO errors.
     /// - `WorkspaceError::WriteError` -> if writing a file fails for whatever reason.
+    /// - `WorkspaceError::DbError` -> in case of database errors.
     pub async fn create(dir: &String) -> Result<Workspace, WorkspaceError> {
         let fs = WorkspaceFs::new(dir.as_str());
 
@@ -44,9 +49,14 @@ impl Workspace {
         let meta = WorkspaceInfo::default();
         fs.save_manifest(&meta).await?;
 
-        //TODO: Initialize an SQLite database here before returning.
+        let mut db = DwSqliteDb::connect(&fs.db_path().to_string_lossy())?;
+        db.migrate()?;
 
-        Ok(Workspace { fs: fs, meta: meta })
+        Ok(Workspace {
+            fs: fs,
+            meta: meta,
+            db: Arc::new(Mutex::new(db)),
+        })
     }
 
     pub async fn open(dir: &String) -> Result<Workspace, WorkspaceError> {
@@ -58,9 +68,14 @@ impl Workspace {
             return Err(WorkspaceError::Downgrade);
         }
 
-        //TODO: Verify the SQLite database here before returning.
+        let mut db = DwSqliteDb::connect(&fs.db_path().to_string_lossy())?;
+        db.migrate()?;
 
-        Ok(Workspace { fs: fs, meta: meta })
+        Ok(Workspace {
+            fs: fs,
+            meta: meta,
+            db: Arc::new(Mutex::new(db)),
+        })
     }
 }
 

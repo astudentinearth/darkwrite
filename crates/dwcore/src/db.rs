@@ -96,14 +96,14 @@ fn is_database_from_future(
     Ok(result)
 }
 
-pub struct DwDatabase {
+pub struct DwSqliteDb {
     pub conn: SqliteConnection,
 }
 
-impl DwDatabase {
-    pub fn connect(url: &str) -> Result<DwDatabase, DbError> {
+impl DwSqliteDb {
+    pub fn connect(url: &str) -> Result<DwSqliteDb, DbError> {
         let conn = connect_sqlite(url)?;
-        Ok(DwDatabase { conn: conn })
+        Ok(DwSqliteDb { conn: conn })
     }
 
     /// Migrates the database to the current Darkwrite version.
@@ -224,7 +224,7 @@ mod tests {
 
     #[test]
     pub fn test_dwdatabase() -> TestResult {
-        let mut db = DwDatabase::connect(SQLITE_IN_MEMORY_DB)?;
+        let mut db = DwSqliteDb::connect(SQLITE_IN_MEMORY_DB)?;
         db.migrate()?;
         Ok(())
     }
@@ -241,7 +241,7 @@ mod tests {
                 Ok(())
             },
         )?;
-        let mut db = DwDatabase::connect(SQLITE_IN_MEMORY_DB)?;
+        let mut db = DwSqliteDb::connect(SQLITE_IN_MEMORY_DB)?;
         apply_migrations(&mut db.conn, other_source)?; // apply foreign migrations
 
         let result = db.migrate();

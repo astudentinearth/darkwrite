@@ -1,5 +1,7 @@
 use thiserror::Error;
 
+use crate::db::DbError;
+
 #[derive(Debug, Error)]
 pub enum WorkspaceError {
     #[error("Invalid workspace manifest file: {0}")]
@@ -25,4 +27,7 @@ pub enum WorkspaceError {
 
     #[error("Cannot initialize workspace in nonempty .darkwrite")]
     NonEmptyDataDir,
+
+    #[error("Database error {0}")]
+    DbError(#[from] DbError),
 }
