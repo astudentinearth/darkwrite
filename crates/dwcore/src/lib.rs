@@ -9,3 +9,6 @@ mod rank;
 mod schema;
 mod sql;
 mod workspace;
+
+#[cfg(test)]
+mod test;

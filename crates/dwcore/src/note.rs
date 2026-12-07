@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use diesel::{FromSqlRow, HasQuery, deserialize::FromSql, sql_types::Json, sqlite::Sqlite};
+use diesel::{FromSqlRow, HasQuery};
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 

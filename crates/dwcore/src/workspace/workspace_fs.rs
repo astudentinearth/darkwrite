@@ -1,6 +1,8 @@
 use super::*;
 use crate::{
-    config::{self, WORKSPACE_ICON_EXT_PRIORITY, WORKSPACE_WALLPAPER_EXT_PRIORITY},
+    config::{
+        self, WORKSPACE_DB_FILENAME, WORKSPACE_ICON_EXT_PRIORITY, WORKSPACE_WALLPAPER_EXT_PRIORITY,
+    },
     fs::is_dir_empty,
 };
 use std::path::{Path, PathBuf};
@@ -11,6 +13,7 @@ pub struct WorkspaceFs {
     root_dir: Box<Path>,
     data_dir: Box<Path>,
     manifest_path: Box<Path>,
+    db_path: Box<Path>,
 }
 
 impl WorkspaceFs {
@@ -23,6 +26,7 @@ impl WorkspaceFs {
             manifest_path: data_dir
                 .join(config::WORKSPACE_MANIFEST_FILENAME)
                 .into_boxed_path(),
+            db_path: data_dir.join(WORKSPACE_DB_FILENAME).into_boxed_path(),
             data_dir: data_dir,
             root_dir: Box::from(path),
         }
@@ -116,6 +120,10 @@ impl WorkspaceFs {
     pub async fn get_wallpaper_path(&self) -> Option<Box<Path>> {
         self.get_special_file("wallpaper", &WORKSPACE_WALLPAPER_EXT_PRIORITY)
             .await
+    }
+
+    pub fn db_path(&self) -> &Path {
+        &self.db_path
     }
 }
 

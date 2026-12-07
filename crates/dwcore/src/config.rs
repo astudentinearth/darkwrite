@@ -12,3 +12,5 @@ pub const WORKSPACE_WALLPAPER_EXT_PRIORITY: [&'static str; 5] =
     ["png", "jpg", "jpeg", "webp", "gif"];
 
 pub const WORKSPACE_ICON_EXT_PRIORITY: [&'static str; 5] = WORKSPACE_WALLPAPER_EXT_PRIORITY;
+
+pub const WORKSPACE_DB_FILENAME: &'static str = "darkwrite.sqlite";
