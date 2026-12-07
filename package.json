@@ -31,7 +31,6 @@
     "husky": "^9.1.7",
     "knip": "^6.29.0",
     "lint-staged": "^16.3.1",
-    "npm-run-all": "^4.1.5",
     "tsx": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:",
