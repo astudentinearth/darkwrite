@@ -1,9 +1,10 @@
 use diesel::deserialize::{FromSql, FromSqlRow};
 use diesel::expression::AsExpression;
 use diesel::serialize::IsNull;
-use diesel::sql_types::Text;
+use diesel::sql_types::{Text, TimestamptzSqlite};
 use diesel::sqlite::SqliteValue;
 use diesel::{serialize::ToSql, sql_types::Json, sqlite::Sqlite};
+use jiff::Timestamp;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::fmt::Debug;
@@ -88,12 +89,56 @@ impl ToSql<Text, Sqlite> for SqlUuid {
     }
 }
 
+// jiff dates
+
+#[derive(Debug, Clone, AsExpression, FromSqlRow, PartialEq)]
+#[diesel(sql_type = TimestamptzSqlite)]
+pub struct SqlTimestamp(pub Timestamp);
+
+impl SqlTimestamp {
+    pub fn now() -> Self {
+        Timestamp::now().into()
+    }
+}
+
+impl Deref for SqlTimestamp {
+    type Target = Timestamp;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl ToSql<TimestamptzSqlite, Sqlite> for SqlTimestamp {
+    fn to_sql<'b>(
+        &'b self,
+        out: &mut diesel::serialize::Output<'b, '_, Sqlite>,
+    ) -> diesel::serialize::Result {
+        out.set_value(self.0.to_string());
+        Ok(IsNull::No)
+    }
+}
+
+impl FromSql<TimestamptzSqlite, Sqlite> for SqlTimestamp {
+    fn from_sql(mut value: SqliteValue<'_, '_, '_>) -> diesel::deserialize::Result<Self> {
+        Ok(Self(Timestamp::from_str(value.read_text())?))
+    }
+}
+
+impl From<Timestamp> for SqlTimestamp {
+    fn from(value: Timestamp) -> Self {
+        Self(value)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use diesel::{
         Connection, RunQueryDsl, SqliteConnection, expression::TypedExpressionType,
         sql_types::SqlType,
     };
+
+    use crate::test::TestResult;
 
     use super::*;
 
@@ -143,5 +188,18 @@ mod tests {
             .expect("return from sql");
 
         assert_eq!(u, ret);
+    }
+
+    #[test]
+    fn test_timestamp_serialization() -> TestResult {
+        let mut db = SqliteConnection::establish(":memory:")?;
+        let time = SqlTimestamp(Timestamp::now());
+
+        let ret: SqlTimestamp =
+            diesel::select(AsExpression::<TimestamptzSqlite>::as_expression(&time))
+                .get_result(&mut db)?;
+
+        assert_eq!(ret.0, time.0);
+        Ok(())
     }
 }

@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::date::{DateValue, DateValueN};
 use diesel::{
     HasQuery,
     deserialize::FromSql,
@@ -7,9 +7,8 @@ use diesel::{
     sqlite::{Sqlite, SqliteValue},
 };
 use diesel_derive_enum::DbEnum;
+use jiff::{Timestamp, civil::DateTime};
 use napi_derive::napi;
-
-use crate::file::DwFile;
 
 #[derive(Clone, Copy, Debug, DbEnum)]
 #[napi(string_enum = "snake_case")]
@@ -29,8 +28,8 @@ pub enum PropertyType {
 pub enum DwPropertyValue {
     Text(String),
     Date {
-        from: Option<DateTime<Utc>>,
-        to: Option<DateTime<Utc>>,
+        from: Option<DateValue>,
+        to: Option<DateValue>,
     },
     Bool(bool),
     File(String),
@@ -65,8 +64,8 @@ impl FromSql<Json, Sqlite> for DwPropertyValue {
 pub enum DwPropertyValueN {
     Text(#[napi(js_name = "value")] String),
     Date {
-        from: Option<String>,
-        to: Option<String>,
+        from: Option<DateValueN>,
+        to: Option<DateValueN>,
     },
     Bool(#[napi(js_name = "value")] bool),
     File(#[napi(js_name = "value")] String),
@@ -78,8 +77,8 @@ impl Into<DwPropertyValueN> for DwPropertyValue {
         match self {
             DwPropertyValue::Text(text) => DwPropertyValueN::Text(text),
             DwPropertyValue::Date { from, to } => DwPropertyValueN::Date {
-                from: from.map(|d| d.to_rfc3339()),
-                to: to.map(|d| d.to_rfc3339()),
+                from: from.map(|d| d.into()),
+                to: to.map(|d| d.into()),
             },
             DwPropertyValue::Bool(val) => DwPropertyValueN::Bool(val),
             DwPropertyValue::File(file) => DwPropertyValueN::File(file),

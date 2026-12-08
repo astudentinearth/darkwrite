@@ -1,6 +1,5 @@
 mod note_dao;
 
-use chrono::{DateTime, Utc};
 use diesel::prelude::Insertable;
 use diesel::query_builder::AsChangeset;
 use diesel::{FromSqlRow, HasQuery};
@@ -8,7 +7,7 @@ use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 
 use crate::rank::Rank;
-use crate::sql::JsonType;
+use crate::sql::{JsonType, SqlTimestamp};
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "snake_case", tag = "style")]
@@ -62,9 +61,9 @@ pub struct DwNote {
     icon: Option<String>,
     is_favorite: bool,
     is_trashed: bool,
-    created_at: DateTime<Utc>,
-    modified_at: DateTime<Utc>,
-    trashed_at: Option<DateTime<Utc>>,
+    created_at: SqlTimestamp,
+    modified_at: SqlTimestamp,
+    trashed_at: Option<SqlTimestamp>,
     order: Rank,
     favorite_order: Rank,
     attributes: JsonType<NoteAttributes>,
@@ -79,9 +78,9 @@ pub struct DwNotePatch {
     pub icon: Option<Option<String>>,
     pub is_favorite: Option<bool>,
     pub is_trashed: Option<bool>,
-    pub created_at: Option<DateTime<Utc>>,
-    pub modified_at: Option<DateTime<Utc>>,
-    pub trashed_at: Option<Option<DateTime<Utc>>>,
+    pub created_at: Option<SqlTimestamp>,
+    pub modified_at: Option<SqlTimestamp>,
+    pub trashed_at: Option<Option<SqlTimestamp>>,
     pub order: Option<Rank>,
     pub favorite_order: Option<Rank>,
     pub attributes: Option<JsonType<NoteAttributes>>,
@@ -89,7 +88,7 @@ pub struct DwNotePatch {
 
 impl DwNotePatch {
     pub fn modified_now(&mut self) {
-        self.modified_at = Some(Utc::now());
+        self.modified_at = Some(SqlTimestamp::now());
     }
 }
 
@@ -103,8 +102,8 @@ impl DwNote {
             icon: None,
             is_favorite: false,
             is_trashed: false,
-            created_at: Utc::now(),
-            modified_at: Utc::now(),
+            created_at: SqlTimestamp::now(),
+            modified_at: SqlTimestamp::now(),
             trashed_at: None,
             order: Rank::default(),
             favorite_order: Rank::default(),
@@ -193,9 +192,9 @@ impl From<DwNote> for NoteDTO {
             icon: value.icon,
             is_favorite: value.is_favorite,
             is_trashed: value.is_trashed,
-            created_at: value.created_at.to_rfc3339(),
-            modified_at: value.modified_at.to_rfc3339(),
-            trashed_at: value.trashed_at.map(|d| d.to_rfc3339()),
+            created_at: value.created_at.to_string(),
+            modified_at: value.modified_at.to_string(),
+            trashed_at: value.trashed_at.map(|d| d.to_string()),
             order: value.order.to_string(),
             favorite_order: value.favorite_order.to_string(),
             attributes: value.attributes.0,

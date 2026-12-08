@@ -1,4 +1,5 @@
 mod config;
+mod date;
 mod db;
 mod error;
 mod file;
