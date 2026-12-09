@@ -147,6 +147,18 @@ pub fn create_test_database() -> DwSqliteDb {
 }
 
 #[cfg(test)]
+macro_rules! inject_test_db {
+    ($dao:ident) => {
+        $dao {
+            conn: &mut create_test_database().conn,
+        }
+    };
+}
+
+#[cfg(test)]
+pub(crate) use inject_test_db;
+
+#[cfg(test)]
 mod tests {
     use std::error::Error;
 

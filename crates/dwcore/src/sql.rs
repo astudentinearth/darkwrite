@@ -23,6 +23,12 @@ use std::str::FromStr;
 /// original value directly.
 pub struct JsonType<T>(pub T);
 
+impl<T> From<T> for JsonType<T> {
+    fn from(value: T) -> Self {
+        Self(value)
+    }
+}
+
 impl<T: Debug> DerefMut for JsonType<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0

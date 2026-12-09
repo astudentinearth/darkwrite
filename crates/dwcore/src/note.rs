@@ -5,9 +5,18 @@ use diesel::query_builder::AsChangeset;
 use diesel::{FromSqlRow, HasQuery};
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::rank::Rank;
 use crate::sql::{JsonType, SqlTimestamp};
+
+#[derive(Debug, thiserror::Error)]
+pub enum NoteError {
+    #[error("Note {0} not found.")]
+    NotFound(String),
+    #[error("Attemped to move a note into its own subtree.")]
+    CircularReference,
+}
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "snake_case", tag = "style")]
@@ -156,6 +165,8 @@ impl DwNote {
         patch.title = Some(new_name.into());
         patch
     }
+    /// Creates a duplicate of this note with a new ID.
+    /// Don't forget to duplicate the content/properties/etc. separately!
     pub fn duplicate(&self) -> DwNote {
         let mut dup = self.clone();
         dup.id = uuid::Uuid::new_v4().into();
@@ -210,9 +221,33 @@ pub enum NoteContent {
     FileAlias { id: String },
 }
 
+impl Default for NoteContent {
+    fn default() -> Self {
+        NoteContent::Document(json!({}))
+    }
+}
+
 #[derive(Debug, Clone, HasQuery, Insertable, PartialEq)]
 #[diesel(table_name = crate::schema::note_content)]
 pub struct NoteContentRow {
     pub note_id: String,
     pub content: JsonType<NoteContent>,
 }
+
+#[cfg(test)]
+macro_rules! test_note {
+    ($title:expr) => {{
+        let note = DwNote::new($title, NoteType::Document, None);
+        let id = note.id.clone();
+        note_dao::DwNoteWithContent(
+            note,
+            NoteContentRow {
+                note_id: id,
+                content: NoteContent::default().into(),
+            },
+        )
+    }};
+}
+
+#[cfg(test)]
+pub(crate) use test_note;

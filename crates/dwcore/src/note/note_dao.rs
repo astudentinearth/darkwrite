@@ -3,8 +3,8 @@ use diesel::{
     SqliteExpressionMethods,
 };
 
+use super::*;
 use crate::db::DbError;
-use crate::note::{DwNotePatch, NoteContent, NoteContentRow};
 use crate::{db::DbResult, note::DwNote};
 
 pub struct NoteDAO<'a> {
@@ -18,6 +18,7 @@ use crate::schema::{
 
 use diesel::query_dsl::RunQueryDsl;
 
+#[derive(Debug)]
 pub struct DwNoteWithContent(DwNote, NoteContentRow);
 
 /// Pairs a T with a String identifier.
@@ -80,36 +81,36 @@ impl NoteDAO<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
+    use napi::sys::napi_threadsafe_function_call_mode;
+
+    use super::*;
     use crate::{
-        db::{DwSqliteDb, create_test_database},
-        note::{DwNote, DwNotePatch, NoteContentRow, NoteType, note_dao::NoteDAO},
+        db::{DwSqliteDb, create_test_database, inject_test_db},
+        note::{
+            DwNote, DwNotePatch, NoteContentRow, NoteType,
+            note_dao::{NoteDAO, PatchItem},
+        },
         sql::JsonType,
         test::TestResult,
     };
-
     #[test]
     fn test_create() -> TestResult {
-        let mut db = create_test_database();
-        let mut dao = NoteDAO { conn: &mut db.conn };
+        let mut dao = inject_test_db!(NoteDAO);
 
-        let note = DwNote::new("Test note", NoteType::Document, None);
-        let json = serde_json::json!({"type": "doc"});
-        let _content = JsonType(crate::note::NoteContent::Document(json));
-        let content = NoteContentRow {
-            note_id: note.id.clone(),
-            content: _content,
-        };
+        let note = test_note!("Test note");
+        dbg!(&note);
 
-        let result = dao.create(&note, &content)?;
-        assert_eq!(result.0, note);
-        assert_eq!(result.1, content);
+        let result = dao.create(&note.0, &note.1)?;
+        assert_eq!(result.0, note.0);
+        assert_eq!(result.1, note.1);
         Ok(())
     }
 
     #[test]
     fn test_update() -> TestResult {
-        let mut db = create_test_database();
-        let mut dao = NoteDAO { conn: &mut db.conn };
+        let mut dao = inject_test_db!(NoteDAO);
         let note = DwNote::new("Test note", NoteType::Document, None);
         let json = serde_json::json!({"type": "doc"});
         let _content = JsonType(crate::note::NoteContent::Document(json));
@@ -125,6 +126,90 @@ mod tests {
 
         let result = dao.update(&note.id, &patch)?;
         assert_eq!(result, patched_note);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_update_all() -> TestResult {
+        let mut dao = inject_test_db!(NoteDAO);
+        let notes = vec![
+            DwNote::new("note 1", NoteType::Document, None),
+            DwNote::new("note 2", NoteType::Document, None),
+            DwNote::new("note 3", NoteType::Document, None),
+        ]
+        .iter()
+        .map(|n| (n.id.clone(), n.clone()))
+        .collect::<HashMap<String, DwNote>>();
+
+        let rows = notes
+            .iter()
+            .map(|n| {
+                DwNoteWithContent(
+                    n.1.clone(),
+                    NoteContentRow {
+                        note_id: n.1.id.clone(),
+                        content: NoteContent::default().into(),
+                    },
+                )
+            })
+            .collect::<Vec<_>>();
+
+        rows.iter().for_each(|row| {
+            dao.create(&row.0, &row.1).expect("Save rows");
+        });
+
+        let patches = notes
+            .iter()
+            .map(|n| {
+                (
+                    n.0.clone(),
+                    PatchItem::<DwNotePatch>(
+                        n.0.clone(),
+                        n.1.rename(&format!("{} renamed", n.1.title)),
+                    ),
+                )
+            })
+            .collect::<HashMap<String, PatchItem<DwNotePatch>>>();
+
+        let patched_notes = notes
+            .iter()
+            .map(|n| {
+                n.1.clone()
+                    .patch(&patches.get(n.0).expect("Patch we just created").1)
+                    .to_owned()
+            })
+            .collect::<Vec<_>>();
+
+        let items: Vec<_> = patches.into_values().collect();
+        let result = dao.update_all(&items)?;
+        assert!(result.iter().all(|n| patched_notes.contains(n)));
+        assert_eq!(result.len(), 3);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_find_all() -> TestResult {
+        let mut dao = inject_test_db!(NoteDAO);
+
+        let notes = vec![
+            test_note!("1"),
+            test_note!("2"),
+            test_note!("3"),
+            test_note!("4"),
+            test_note!("5"),
+        ];
+
+        notes.iter().for_each(|n| {
+            dao.create(&n.0, &n.1).expect("Saving notes must succeed");
+        });
+
+        let result = dao.find_all()?;
+        let _notes: Vec<_> = notes.iter().map(|n| n.0.to_owned()).collect();
+
+        assert!(result.iter().all(|n| _notes.contains(n)));
+        assert_eq!(result.len(), _notes.len());
 
         Ok(())
     }
