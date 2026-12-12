@@ -3,19 +3,16 @@ name = "darkwrite_core"
 version = "2.0.0"
 edition = "2024"
 
-[lib]
-crate-type = ["cdylib"]
-
 [dependencies]
 napi = { version = "3.16.3", features = ["async", "error_anyhow", "chrono_date"]}
 napi-derive = "3.7.2"
-serde = { version = "1", features = ["derive"]}
-tokio = { version = "1.54.1", features = ["full"] }
-toml = "1.2.3"
-anyhow = { version = "1" }
-thiserror = "2"
+serde = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
 atomic-write-file = "0.3.1"
-uuid = { version = "1", features = ["std", "v4"] }
+uuid = { workspace = true }
 diesel = { version = "2.4.0", features = ["returning_clauses_for_sqlite_3_35", "chrono", "serde_json"]  }
 diesel-async = { version = "0.10.0", features = ["sqlite"] }
 diesel-derive-enum = { version ="2.1.0", features = ["sqlite"]}
@@ -23,8 +20,8 @@ diesel_migrations = { version = "2.4.0", features = ["sqlite"] }
 chrono = { version = "0.4.45", features = ["serde", "wasmbind"]}
 fractional_index = "2"
 libsqlite3-sys = { version = "0.40", features = ["bundled"] }
-serde_json = "1.0.154"
-jiff = { version = "1.1.0", features = ["serde"] }
+serde_json = { workspace = true }
+jiff = { workspace = true }
 
 [build-dependencies]
 napi-build = "2"

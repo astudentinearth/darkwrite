@@ -42,6 +42,7 @@ export type ExcludeFunctions<Obj extends { [key: string]: any }> = {
 export type KeysExceptFunctions<T extends { [key: string]: any }> =
   ExcludeFunctions<T>[keyof T];
 
+/** @deprecated this is not an option this is a result */
 export type Optional<T, E extends Error = Error> =
   | { result: T; error?: undefined }
   | { error: E };
@@ -53,3 +54,7 @@ export type DeepPartial<T> = {
 export function isNotUndefined<T>(value: T | undefined): value is T {
   return value !== undefined;
 }
+
+/** Use this for fields where you know some values this string can be, so these
+ * options show up in IDE autocomplete when you are working. */
+export type LooseString<T extends string> = T | (string & {}); // this trick prevents typescript from short circuiting to string

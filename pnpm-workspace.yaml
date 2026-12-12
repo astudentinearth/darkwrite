@@ -1,6 +1,6 @@
 packages:
   - packages/*
-  - crates/dwcore
+  - crates/darkwrite_napi
 
 allowBuilds:
   '@swc/core': true

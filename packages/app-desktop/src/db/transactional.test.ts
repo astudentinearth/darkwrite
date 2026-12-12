@@ -1,4 +1,4 @@
-import { type DwError, panic } from "@darkwrite/common";
+import { DwError, panic } from "@darkwrite/common";
 import { sql } from "drizzle-orm";
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { createTestDatabase } from "./data-source";
@@ -82,7 +82,7 @@ describe("transaction context tests", () => {
             );
             throw "oops";
           })(),
-          (e): DwError => ({ message: "db-error", cause: String(e) }),
+          (e) => DwError.new("db-error", String(e)),
         );
       }, db);
 
@@ -97,7 +97,7 @@ describe("transaction context tests", () => {
         if (!tx) panic("Transactionals are broken");
         return ResultAsync.fromPromise(
           tx!.run(sql`insert into _tx_rollback_test values ('written')`),
-          (e): DwError => ({ message: "db-error", cause: String(e) }),
+          (e) => DwError.new("db-error", String(e)),
         ).andThen(() => errAsync({ type: "test-error" } as const));
       }, db);
 

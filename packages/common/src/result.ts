@@ -1,12 +1,20 @@
+import type { DwErrorCode as NAPICodes } from "@darkwrite/napi";
 import { err, errAsync, ok, type Result, ResultAsync } from "neverthrow";
 import z from "zod";
+import type { LooseString } from "./ts-util";
+
+export type DwErrorCode = `${NAPICodes}`;
+export type LooseErrorCode = LooseString<DwErrorCode>;
+
+const DW_ERROR_GENERIC: DwErrorCode = "DW_GENERIC_FAILURE";
 
 export const DwErrorSchema = z.object({
   message: z.string(),
   cause: z.string().optional(),
+  code: z.string(),
 });
 
-export type DwError = z.output<typeof DwErrorSchema>;
+export type DwError = z.output<typeof DwErrorSchema> & { code: LooseErrorCode };
 export const DwError = {
   stringify: (e: DwError) => `${e.message}${e.cause ? `\n${e.cause}` : ""}`,
   stringifyOrElse: (error: unknown, fallback: string) =>
@@ -14,15 +22,30 @@ export const DwError = {
       DwError.stringify,
       () => fallback,
     ),
+  new: (
+    message: string,
+    cause?: string,
+    code: DwErrorCode = DW_ERROR_GENERIC,
+  ) => ({ message, cause, code }) satisfies DwError,
 };
 
+/** @deprecated use `DwError.new` instead. */
 export const buildDwError = (message: string, cause?: string) =>
-  ({ message, cause }) satisfies DwError;
+  DwError.new(message, cause);
 
-export const dwErr = <T = never>(message: string, cause?: string) =>
-  err<T, DwError>(buildDwError(message, cause));
-export const dwErrAsync = <T = never>(message: string, cause?: string) =>
-  errAsync<T, DwError>(buildDwError(message, cause));
+export const errMatches = (err: DwError, code: DwErrorCode) =>
+  err.code === code;
+
+export const dwErr = <T = never>(
+  message: string,
+  cause?: string,
+  code: DwErrorCode = DW_ERROR_GENERIC,
+) => err<T, DwError>(DwError.new(message, cause, code));
+export const dwErrAsync = <T = never>(
+  message: string,
+  cause?: string,
+  code: DwErrorCode = DW_ERROR_GENERIC,
+) => errAsync<T, DwError>(DwError.new(message, cause, code));
 
 export type DwResult<T> = Result<T, DwError>;
 export type DwResultAsync<T> = ResultAsync<T, DwError>;

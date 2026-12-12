@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@tiptap/core": "catalog:",
+    "@darkwrite/napi": "workspace:",
     "color-string": "^2.1.4",
     "fractional-indexing": "^3.2.0",
     "lodash": "catalog:",
