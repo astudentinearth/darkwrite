@@ -1,4 +1,3 @@
 [workspace]
 resolver = "3"
-members = ["crates/dwcore"]
-
+members = ["crates/darkwrite_napi","crates/darkwrite_core"]

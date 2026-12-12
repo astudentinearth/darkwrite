@@ -1,0 +1,15 @@
+[package]
+name = "darkwrite_napi"
+version = "2.0.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = { version = "3.16.3", features = ["async", "error_anyhow", "chrono_date"]}
+napi-derive = "3.7.2"
+darkwrite_core = { path = "../darkwrite_core" }
+
+[build-dependencies]
+napi-build = "2"

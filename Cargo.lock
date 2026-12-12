@@ -132,6 +132,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "darkwrite_core"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "atomic-write-file",
+ "chrono",
+ "diesel",
+ "diesel-async",
+ "diesel-derive-enum",
+ "diesel_migrations",
+ "fractional_index",
+ "jiff",
+ "libsqlite3-sys",
+ "napi",
+ "napi-build",
+ "napi-derive",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "toml",
+ "uuid",
+]
+
+[[package]]
+name = "darkwrite_napi"
+version = "2.0.0"
+dependencies = [
+ "darkwrite_core",
+ "napi",
+ "napi-build",
+ "napi-derive",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -276,31 +311,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "dwcore"
-version = "2.0.0"
-dependencies = [
- "anyhow",
- "atomic-write-file",
- "chrono",
- "diesel",
- "diesel-async",
- "diesel-derive-enum",
- "diesel_migrations",
- "fractional_index",
- "jiff",
- "libsqlite3-sys",
- "napi",
- "napi-build",
- "napi-derive",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "toml",
- "uuid",
 ]
 
 [[package]]

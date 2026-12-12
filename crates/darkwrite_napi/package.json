@@ -1,5 +1,5 @@
 {
-  "name": "@darkwrite/core",
+  "name": "@darkwrite/napi",
   "version": "2.0.0",
   "description": "",
   "main": "dist/index.js",
