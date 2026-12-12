@@ -6,6 +6,7 @@ use crate::workspace::WorkspaceError;
 #[derive(Deserialize, Debug, Clone, Serialize)]
 #[napi(object)]
 pub struct WorkspaceInfo {
+    /// FIXME: use directory name instead
     pub name: String,
     pub version: i32,
 }

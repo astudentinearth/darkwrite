@@ -108,6 +108,12 @@ pub struct DwSqliteDb {
     pub conn: SqliteConnection,
 }
 
+impl std::fmt::Debug for DwSqliteDb {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DwSqliteDb").finish()
+    }
+}
+
 impl DwSqliteDb {
     pub fn connect(url: &str) -> Result<DwSqliteDb, DbError> {
         let conn = connect_sqlite(url)?;

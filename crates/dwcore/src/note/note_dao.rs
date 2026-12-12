@@ -8,7 +8,7 @@ use crate::db::DbError;
 use crate::{db::DbResult, note::DwNote};
 
 pub struct NoteDAO<'a> {
-    conn: &'a mut SqliteConnection,
+    pub conn: &'a mut SqliteConnection,
 }
 
 use crate::schema::{
@@ -17,9 +17,6 @@ use crate::schema::{
 };
 
 use diesel::query_dsl::RunQueryDsl;
-
-#[derive(Debug)]
-pub struct DwNoteWithContent(DwNote, NoteContentRow);
 
 /// Pairs a T with a String identifier.
 pub struct PatchItem<T>(pub String, pub T);
@@ -78,6 +75,14 @@ impl NoteDAO<'_> {
             .load(self.conn)?)
     }
 }
+
+macro_rules! note_dao {
+    ($db:expr) => {
+        NoteDAO { conn: $db }
+    };
+}
+
+pub(crate) use note_dao;
 
 #[cfg(test)]
 mod tests {

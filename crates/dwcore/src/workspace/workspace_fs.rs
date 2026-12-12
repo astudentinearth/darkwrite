@@ -80,12 +80,15 @@ impl WorkspaceFs {
         Ok(())
     }
 
+    /// FIXME: shallow method
+    ///
     /// Checks whether the .darkwrite directory has files. Returns Result<true> if
     /// empty, Result<false> if not. If an IO error is hit, it's propagated.
     pub async fn is_data_dir_empty(&self) -> Result<bool, WorkspaceError> {
         Ok(is_dir_empty(self.data_dir()).await?)
     }
 
+    /// FIXME: shallow method
     pub async fn create_default_directories(&self) -> Result<(), std::io::Error> {
         create_dir_all(self.data_dir()).await
     }

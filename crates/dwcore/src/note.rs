@@ -1,4 +1,5 @@
 mod note_dao;
+mod note_service;
 
 use diesel::prelude::Insertable;
 use diesel::query_builder::AsChangeset;
@@ -7,6 +8,7 @@ use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::db::DbError;
 use crate::rank::Rank;
 use crate::sql::{JsonType, SqlTimestamp};
 
@@ -16,6 +18,8 @@ pub enum NoteError {
     NotFound(String),
     #[error("Attemped to move a note into its own subtree.")]
     CircularReference,
+    #[error("Database error")]
+    DbError(#[from] DbError),
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
@@ -248,6 +252,9 @@ macro_rules! test_note {
         )
     }};
 }
+
+#[derive(Debug)]
+pub struct DwNoteWithContent(pub DwNote, pub NoteContentRow);
 
 #[cfg(test)]
 pub(crate) use test_note;
