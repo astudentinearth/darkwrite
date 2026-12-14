@@ -61,6 +61,11 @@ impl Workspace {
 
     pub async fn open(dir: &String) -> Result<Workspace, WorkspaceError> {
         let fs = WorkspaceFs::new(&dir);
+
+        if fs.is_data_dir_empty().await? {
+            return Workspace::create(dir).await;
+        }
+
         let meta = fs.read_manifest().await?;
 
         // prevent workspace downgrade

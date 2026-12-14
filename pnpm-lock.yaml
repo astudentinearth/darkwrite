@@ -244,6 +244,9 @@ importers:
       '@darkwrite/i18n':
         specifier: 'workspace:'
         version: link:../i18n
+      '@darkwrite/napi':
+        specifier: 'workspace:'
+        version: link:../../crates/darkwrite_napi
       '@electron-toolkit/utils':
         specifier: ^3.0.0
         version: 3.0.0(electron@44.11.5(supports-color@8.1.1))

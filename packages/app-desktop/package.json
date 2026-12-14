@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@darkwrite/common": "workspace:",
+    "@darkwrite/napi": "workspace:",
     "@darkwrite/i18n": "workspace:",
     "@electron-toolkit/utils": "^3.0.0",
     "@libsql/client": "^0.17.0",
