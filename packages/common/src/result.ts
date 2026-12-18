@@ -1,6 +1,7 @@
 import { err, errAsync, ok, type Result, ResultAsync } from "neverthrow";
 import z from "zod";
 
+/** Global blanket list of commonly used error codes. */
 export enum DwErrorCode {
   InvalidManifest = "INVALID_MANIFEST",
   MissingManifest = "MISSING_MANIFEST",
@@ -9,6 +10,10 @@ export enum DwErrorCode {
   IoError = "IO_ERROR",
   NonEmptyWorkspaceDataDir = "NON_EMPTY_WORKSPACE_DATA_DIR",
   DatabaseError = "DATABASE_ERROR",
+  /** Error that occurs when a schema validation fails. This is a generic code and you should
+   *  map it to something more meaningful at the call site. */
+  SchemaValidationError = "SCHEMA_VALIDATION_ERROR",
+  /** You should probably add a new code instead of using this. Avoid unless the error is totally unknown. */
   UnknownError = "UNKNOWN_ERROR",
 }
 
@@ -44,6 +49,9 @@ export const dwErrAsync = <T = never>(
 export type DwResult<T> = Result<T, DwError>;
 export type DwResultAsync<T> = ResultAsync<T, DwError>;
 
+//===============================
+// Utility functions
+
 export function errOnUndefined<E>(error: E) {
   return <T>(predicate: T | undefined) =>
     predicate !== undefined ? ok(predicate) : err<T, E>(error);
@@ -53,10 +61,35 @@ export function firstOrErr<E>(error: E) {
   return <T>(arr: T[]) => (arr.at(0) ? ok(arr[0]) : err<T, E>(error));
 }
 
-export function okVoid() {
-  return ok();
+/**
+ * Generate a validator function with proper error handling.
+ * @param schema any zod schema
+ * @error DwError with code `DwErrorCode.SchemaValidationError`
+ * @returns a validator that fits nicely in result chains.
+ */
+export function validateSchema<T extends z.ZodType>(schema: T) {
+  return (data: unknown) => {
+    const result = schema.safeParse(data);
+    if (result.success) return ok(result.data);
+    else
+      return dwErr(
+        "Schema validation failed.",
+        result.error.issues
+          .map((issue) => `${issue.path.join(".")}:${issue.message}`)
+          .join("\n"),
+        DwErrorCode.SchemaValidationError,
+      );
+  };
 }
 
+/** @deprecated use an empty callback instead */
+export function okVoid() {
+  return ok();
+} //============================================
+// Utilities to transfer results over the wire
+
+// NOTE: We discovered that this is the simplest way to handle NAPI-RS calls without throwing an error (Either<A, B>). Use it when you need it!
+/** A serialized result that can be sent over the wire. */
 export type SerializedResult<T, E> =
   | {
       isOk: true;
@@ -64,6 +97,7 @@ export type SerializedResult<T, E> =
     }
   | { isOk: false; error: E };
 
+/** Serialize a synchronous Result into a SerializedResult. */
 export function serializeResult<T, E>(
   result: Result<T, E>,
 ): SerializedResult<T, E> {
@@ -72,6 +106,9 @@ export function serializeResult<T, E>(
     : { isOk: false, error: result.error };
 }
 
+/** Serialize an asynchronous Result into a SerializedResult.
+ *  **The result will be awaited!**
+ */
 export async function serializeResultAsync<T, E>(
   resultAsync: ResultAsync<T, E>,
 ): Promise<SerializedResult<T, E>> {
@@ -104,21 +141,8 @@ export function hydrateResultAsync<T, E>(
 export type ExtractResultTypes<F extends (...args: any[]) => any> =
   Awaited<ReturnType<F>> extends Result<infer T, infer E> ? [T, E] : never;
 
-export function validateSchema<T extends z.ZodType>(schema: T) {
-  return (data: unknown) => {
-    const result = schema.safeParse(data);
-    if (result.success) return ok(result.data);
-    else
-      return dwErr(
-        "Schema validation failed.",
-        result.error.issues
-          .map((issue) => `${issue.path.join(".")}:${issue.message}`)
-          .join("\n"),
-      );
-  };
-}
-
-/** Use for irrecoverable programming errors. (eg. service got an undefined db instance) */
+/** Use for irrecoverable programming errors. (eg. service got an undefined db instance)
+ *  **This will throw an actual JS error and abort whatever you were doing. Use carefully.** */
 export function panic(message: string): never {
   throw new Error(`PANIC: ${message}`);
 }
