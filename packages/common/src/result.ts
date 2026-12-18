@@ -1,9 +1,21 @@
 import { err, errAsync, ok, type Result, ResultAsync } from "neverthrow";
 import z from "zod";
 
+export enum DwErrorCode {
+  InvalidManifest = "INVALID_MANIFEST",
+  MissingManifest = "MISSING_MANIFEST",
+  WorkspaceDowngrade = "WORKSPACE_DOWNGRADE",
+  FsAccessDenied = "FS_ACCESS_DENIED",
+  IoError = "IO_ERROR",
+  NonEmptyWorkspaceDataDir = "NON_EMPTY_WORKSPACE_DATA_DIR",
+  DatabaseError = "DATABASE_ERROR",
+  UnknownError = "UNKNOWN_ERROR",
+}
+
 export const DwErrorSchema = z.object({
   message: z.string(),
   cause: z.string().optional(),
+  code: z.enum(DwErrorCode).default(DwErrorCode.UnknownError),
 });
 
 export type DwError = z.output<typeof DwErrorSchema>;
@@ -14,15 +26,20 @@ export const DwError = {
       DwError.stringify,
       () => fallback,
     ),
+  new: (message: string, cause?: string, code = DwErrorCode.UnknownError) =>
+    ({ message, cause, code }) satisfies DwError,
 };
 
-export const buildDwError = (message: string, cause?: string) =>
-  ({ message, cause }) satisfies DwError;
-
-export const dwErr = <T = never>(message: string, cause?: string) =>
-  err<T, DwError>(buildDwError(message, cause));
-export const dwErrAsync = <T = never>(message: string, cause?: string) =>
-  errAsync<T, DwError>(buildDwError(message, cause));
+export const dwErr = <T = never>(
+  message: string,
+  cause?: string,
+  code: DwErrorCode = DwErrorCode.UnknownError,
+) => err<T, DwError>(DwError.new(message, cause, code));
+export const dwErrAsync = <T = never>(
+  message: string,
+  cause?: string,
+  code: DwErrorCode = DwErrorCode.UnknownError,
+) => errAsync<T, DwError>(DwError.new(message, cause, code));
 
 export type DwResult<T> = Result<T, DwError>;
 export type DwResultAsync<T> = ResultAsync<T, DwError>;
