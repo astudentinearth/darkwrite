@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { buildDwError, type DwError, panic } from "@darkwrite/common";
+import { DwError, DwErrorCode, panic } from "@darkwrite/common";
 import { ResultAsync } from "neverthrow";
 import {
   type DatabaseType,
@@ -77,7 +77,11 @@ export function transactional<T, E>(
     ),
     (thrown: unknown): E | DwError => {
       if (isTxRollbackBox(thrown)) return thrown.errValue as E;
-      return buildDwError("Database error", String(thrown));
+      return DwError.new(
+        "Database error",
+        String(thrown),
+        DwErrorCode.DatabaseError,
+      );
     },
   );
 }
