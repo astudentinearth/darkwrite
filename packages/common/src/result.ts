@@ -15,6 +15,8 @@ export enum DwErrorCode {
   SchemaValidationError = "SCHEMA_VALIDATION_ERROR",
   /** You should probably add a new code instead of using this. Avoid unless the error is totally unknown. */
   UnknownError = "UNKNOWN_ERROR",
+  /** Use this for JSON or TOML parsing errors. */
+  ParseError = "PARSE_ERROR",
 }
 
 export const DwErrorSchema = z.object({
@@ -60,6 +62,22 @@ export function errOnUndefined<E>(error: E) {
 export function firstOrErr<E>(error: E) {
   return <T>(arr: T[]) => (arr.at(0) ? ok(arr[0]) : err<T, E>(error));
 }
+
+/**
+ * Generate a mapper function for use with `Result.mapErr` that only matches against a specific code. If the error code does
+ * not match, the original error will be passed through.
+ * @param code to match against
+ * @param mapperOrObject a function that takes the original error and returns a new `DwError`, or a `DwError` object itself.
+ * @returns a function that maps `DwError`
+ */
+export const mapCode =
+  (code: DwErrorCode, mapperOrObject: DwError | ((e: DwError) => DwError)) =>
+  (e: DwError) =>
+    e.code === code
+      ? typeof mapperOrObject === "function"
+        ? mapperOrObject(e)
+        : mapperOrObject
+      : e;
 
 /**
  * Generate a validator function with proper error handling.
