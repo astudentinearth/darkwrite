@@ -1,0 +1,58 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { app } from "electron";
+
+const Links = {
+  Website: "https://darkwrite.app",
+  Documentation: "https://darkwrite.app/docs",
+  Issues: "https://github.com/astudentinearth/darkwrite/issues",
+};
+
+const WORKSPACE_DIR = ".darkwrite/";
+
+const Workspace = {
+  /** The workspace format revision used by this version of Darkwrite. */
+  CurrentRevision: 1,
+  /** The subdirectory name to store Darkwrite data within workspace directories. */
+  DataDirectory: WORKSPACE_DIR,
+  /** Path to the workspace manifest file from the workspace root */
+  ManifestPath: join(WORKSPACE_DIR, "workspace.toml"),
+  /** The file extension order to check for a workspace wallpaper or icon `(.darkwrite/wallpaper.{ext})` */
+  ImageExtensionPriority: ["png", "jpg", "jpeg", "webp", "gif"],
+  /** Path to workspace SQLite database. */
+  DatabasePath: join(WORKSPACE_DIR, "darkwrite.sqlite"),
+};
+
+const DATA_ROOT = process.env.DARKWRITE_ROOT_OVERRIDE
+  ? process.env.DARKWRITE_ROOT_OVERRIDE
+  : process.env.NODE_ENV === "test"
+    ? join(tmpdir(), `darkwrite-${new Date().toISOString()}/`)
+    : // `.config/Darkwrite` on Linux, `~Library/Application Support/Darkwrite` on macOS
+      // `%APPDATA%/Darkwrite` on Windows
+      join(app.getPath("userData"));
+
+const APP_DATA_DIR = join(DATA_ROOT, "dwconfig/");
+
+const AppData = {
+  /** Path to store global user configuration under `RootDir` */
+  ConfigDir: APP_DATA_DIR,
+  /** Path to the root directory to store internal application data.
+   * This can be overriden with the `DARKWRITE_ROOT_OVERRIDE` environment variable.
+   * This will resolve to a temporary directory if `NODE_ENV` is set to `"test"`.
+   */
+  RootDir: DATA_ROOT,
+  /** Path to global settings file. */
+  SettingsFile: join(APP_DATA_DIR, "settings.toml"),
+  /** Path to the global theme directory. */
+  ThemeDir: join(APP_DATA_DIR, "themes/"),
+  /** Path to file that stores known workspaces. */
+  WorkspacesFile: join(APP_DATA_DIR, "workspaces.toml"),
+};
+
+const Config = {
+  Links,
+  Workspace,
+  AppData,
+};
+
+export default Config;

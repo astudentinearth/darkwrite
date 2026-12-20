@@ -328,6 +328,9 @@ importers:
       semver:
         specifier: ^7.7.4
         version: 7.8.5
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
       write-file-atomic:
         specifier: ^8.0.0
         version: 8.0.0
@@ -11739,7 +11742,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 26.4.1
+      '@types/node': 24.12.2
 
   buffer@5.7.1:
     dependencies:
@@ -12757,7 +12760,7 @@ snapshots:
 
   happy-dom@20.14.0:
     dependencies:
-      '@types/node': 26.4.1
+      '@types/node': 24.12.2
       '@types/whatwg-mimetype': 3.0.2
       '@types/ws': 8.18.1
       buffer-image-size: 0.6.4
