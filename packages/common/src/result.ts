@@ -17,6 +17,11 @@ export enum DwErrorCode {
   UnknownError = "UNKNOWN_ERROR",
   /** Use this for JSON or TOML parsing errors. */
   ParseError = "PARSE_ERROR",
+  /** A task is already working on this argument. */
+  TaskInProgress = "TASK_IN_PROGRESS",
+  /** Returned when all locks to a mutex has been cancelled. */
+  TaskAborted = "TASK_ABORTED",
+  TaskTimeout = "TASK_TIMEOUT",
 }
 
 export const DwErrorSchema = z.object({
@@ -103,7 +108,9 @@ export function validateSchema<T extends z.ZodType>(schema: T) {
 /** @deprecated use an empty callback instead */
 export function okVoid() {
   return ok();
-} //============================================
+}
+
+//============================================
 // Utilities to transfer results over the wire
 
 // NOTE: We discovered that this is the simplest way to handle NAPI-RS calls without throwing an error (Either<A, B>). Use it when you need it!
@@ -159,8 +166,18 @@ export function hydrateResultAsync<T, E>(
 export type ExtractResultTypes<F extends (...args: any[]) => any> =
   Awaited<ReturnType<F>> extends Result<infer T, infer E> ? [T, E] : never;
 
+/**
+ * Error subclass used by `panic()`.
+ * @remarks mainly used to verify panics in tests
+ */
+export class Panic extends Error {
+  constructor(message: string) {
+    super(`PANIC: ${message}`);
+  }
+}
+
 /** Use for irrecoverable programming errors. (eg. service got an undefined db instance)
- *  **This will throw an actual JS error and abort whatever you were doing. Use carefully.** */
+ *  **This will throw an actual JS error (`Panic`) and abort whatever you were doing. Use carefully.** */
 export function panic(message: string): never {
-  throw new Error(`PANIC: ${message}`);
+  throw new Panic(message);
 }

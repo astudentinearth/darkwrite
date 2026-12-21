@@ -11,6 +11,7 @@ export * from "./id";
 export * from "./json-util";
 export * from "./link";
 export * from "./markdown";
+export * from "./mutex";
 export * from "./note";
 export * from "./note-content";
 export * from "./note-customization";

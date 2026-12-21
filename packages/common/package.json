@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@tiptap/core": "catalog:",
+    "async-mutex": "catalog:",
     "color-string": "^2.1.4",
     "fractional-indexing": "^3.2.0",
     "lodash": "catalog:",

@@ -33,6 +33,7 @@
     "@darkwrite/i18n": "workspace:",
     "@electron-toolkit/utils": "^3.0.0",
     "@libsql/client": "^0.17.0",
+    "async-mutex": "catalog:",
     "drizzle-orm": "^0.45.1",
     "electron-log": "^5.4.3",
     "extract-zip": "^2.0.1",
