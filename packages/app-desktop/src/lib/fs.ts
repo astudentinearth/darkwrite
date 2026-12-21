@@ -2,7 +2,7 @@
 
 import { accessSync } from "node:fs";
 import path from "node:path";
-import { buildDwError, type DwError, dwErr } from "@darkwrite/common";
+import { DwError, DwErrorCode, dwErr } from "@darkwrite/common";
 import fse, { readFile } from "fs-extra";
 import { ok, Result, ResultAsync } from "neverthrow";
 import writeFile from "write-file-atomic";
@@ -29,7 +29,7 @@ export function getFileInfo(filePath: string) {
 // new result API
 
 const fsError = (e: unknown): DwError => {
-  return buildDwError("Filesystem error.", String(e));
+  return DwError.new("Filesystem error.", String(e), DwErrorCode.IoError);
 };
 
 /** Automatically wrap Node FS promises with ResultAsync<T, FsError> */
@@ -60,7 +60,12 @@ export function assertExists(filepath: string) {
 
 export const assertAccessibleSync = Result.fromThrowable(
   (filepath: string) => accessSync(filepath, fse.constants.W_OK),
-  (e) => buildDwError(`File has no write access.`, String(e)),
+  (e) =>
+    DwError.new(
+      `File has no write access.`,
+      String(e),
+      DwErrorCode.FsAccessDenied,
+    ),
 );
 
 export const pathExists = (filePath: string) =>
@@ -80,6 +85,21 @@ export const writeBinaryFile = (
   buffer: Buffer | Uint8Array,
 ) => fsResult(writeFile(filepath, Buffer.from(buffer)));
 
+/**
+ * Ensures that a directory exists. If the directory structure does not exist, it is created.
+ */
 export const ensureDir = (path: string) => fsResult(fse.ensureDir(path));
+
+/**
+ * Ensures that all provided directories exist. If the directory structure does not exist, it is created.
+ */
 export const ensureDirs = (...paths: string[]) =>
   ResultAsync.combine(paths.map(ensureDir));
+
+/**
+ * Checks if a directory is empty.
+ * @param dir
+ * @returns true if empty
+ */
+export const isDirEmpty = (dir: string) =>
+  fsResult(fse.readdir(dir)).map((files) => files.length === 0);
