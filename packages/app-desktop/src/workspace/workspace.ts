@@ -1,20 +1,20 @@
 import { DwErrorCode, dwErrAsync } from "@darkwrite/common";
+import _ from "lodash";
 import { okAsync, safeTry } from "neverthrow";
 import Config from "@/config";
 import { WorkspaceConfig } from "./workspace-config";
 import { WorkspaceFs } from "./workspace-fs";
 
-function Workspace(path: string, initialConfig: WorkspaceConfig) {
-  const fs = WorkspaceFs(path);
+function Workspace(initialConfig: WorkspaceConfig, fs: WorkspaceFs) {
   let config = initialConfig;
 
-  const getConfig = () => config;
+  const getConfig = (): Readonly<WorkspaceConfig> => config;
 
   /** Updates the configuration for this workspace and persists it to disk.
    *  If the configuration cannot be saved, it does not take effect. */
   const setConfig = (newConfig: WorkspaceConfig) =>
     WorkspaceConfig.write(fs.manifestPath, newConfig).map(() => {
-      config = newConfig;
+      config = _.cloneDeep(newConfig);
     });
 
   return {
@@ -25,26 +25,27 @@ function Workspace(path: string, initialConfig: WorkspaceConfig) {
 
 export type Workspace = ReturnType<typeof Workspace>;
 
-const initializeWorkspace = (path: string) =>
-  safeTry(async function* () {
-    const fs = WorkspaceFs(path);
-    yield* fs.initialize();
-
-    if (!(yield* fs.isDataDirectoryEmpty()))
-      return dwErrAsync(
-        "Workspace data directory is not empty.",
-        undefined,
-        DwErrorCode.NonEmptyWorkspaceDataDir,
-      );
-
-    yield* WorkspaceConfig.write(fs.manifestPath, WorkspaceConfig.default());
-    return okAsync();
-  });
-
+/**
+ * Opens a workspace at the given path, and initializes it if it's a new workspace.
+ * @remarks the directory structure will be created recursively (`mkdir -p` style) if it does not exist.
+ * @param path target directory
+ * @returns a `Workspace` instance
+ *
+ * # Errors
+ * - `DwErrorCode.WorkspaceDowngrade` if the workspace manifest version is newer than the current Darkwrite version.
+ * - `DwErrorCode.InvalidManifest` if the workspace manifest is ill-formed.
+ * - `DwErrorCode.IoError` if there was an error reading or writing files.
+ */
 export const openWorkspace = (path: string) =>
   safeTry(async function* () {
     const fs = WorkspaceFs(path);
-    if (yield* fs.isDataDirectoryEmpty()) yield* initializeWorkspace(path);
+    yield* fs.initialize(); // ensure directories exist
+
+    // initialize the workspace first
+
+    if (yield* fs.isDataDirectoryEmpty()) {
+      yield* WorkspaceConfig.write(fs.manifestPath, WorkspaceConfig.default());
+    }
 
     const config = yield* WorkspaceConfig.read(fs.manifestPath);
 
@@ -55,5 +56,5 @@ export const openWorkspace = (path: string) =>
         DwErrorCode.WorkspaceDowngrade,
       );
 
-    return okAsync(Workspace(path, config));
+    return okAsync(Workspace(config, fs));
   });
