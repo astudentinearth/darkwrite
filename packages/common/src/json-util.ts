@@ -1,12 +1,12 @@
-import { err, ok, type Result } from "neverthrow";
+import { ok } from "neverthrow";
+import { DwErrorCode, type DwResult, dwErr } from "./result";
 
-export type JsonParseError = { type: "invalid-json-string"; message?: string };
-
-export function parseJson<T>(str: string): Result<T, JsonParseError> {
+export function parseJson<T>(str: string): DwResult<T> {
   try {
     return ok(JSON.parse(str) as T);
   } catch (e) {
-    if (!(e instanceof Error)) return err({ type: "invalid-json-string" });
-    return err({ type: "invalid-json-string", message: e.message });
+    if (!(e instanceof Error))
+      return dwErr("Failed to parse JSON.", undefined, DwErrorCode.ParseError);
+    return dwErr("Failed to parse JSON.", e.message, DwErrorCode.ParseError);
   }
 }

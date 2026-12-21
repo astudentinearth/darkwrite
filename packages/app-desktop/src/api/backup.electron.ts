@@ -1,7 +1,7 @@
 import os from "node:os";
 import { join } from "node:path";
 import {
-  buildDwError,
+  DwError,
   type DwResultAsync,
   type IBackupAPI,
 } from "@darkwrite/common";
@@ -25,6 +25,7 @@ import {
 import { saveFile } from "./dialog";
 
 /**
+ * @deprecated
  * APIs to perform a complete workspace export.
  * To export the entire workspace, a cache must be initialized first.
  * After the cache is ready, HTML documents sent from the renderer are stored in this cache directory.
@@ -65,7 +66,9 @@ export const HTMLExporterAPI = {
   },
 };
 
+/** @deprecated */
 export const BackupAPI = {
+  /** @deprecated */
   async backup() {
     try {
       // initialize empty cache directory
@@ -87,6 +90,7 @@ export const BackupAPI = {
       logError(error);
     }
   },
+  /** @deprecated */
   async restore(archivePath: string) {
     let didRename = false;
     DB.$client.close();
@@ -142,25 +146,30 @@ export const BackupAPI = {
   },
 };
 
+/** @deprecated */
 function beginHtmlExport() {
   return ResultAsync.fromSafePromise(HTMLExporterAPI.initializeExporterCache());
 }
 
+/** @deprecated */
 function addHtml(filename: string, content: string): DwResultAsync<void> {
   return ResultAsync.fromPromise(
     HTMLExporterAPI.pushToExporterCache(filename, content),
-    () => buildDwError("Not ready to export HTML files."),
+    () => DwError.new("Not ready to export HTML files."),
   );
 }
 
+/** @deprecated */
 function finishHtmlExport() {
   return ResultAsync.fromSafePromise(HTMLExporterAPI.finishExport());
 }
 
+/** @deprecated */
 function createBackup() {
   return ResultAsync.fromSafePromise(BackupAPI.backup());
 }
 
+/** @deprecated */
 function restoreBackup(archivePath: string) {
   return ResultAsync.fromSafePromise(BackupAPI.restore(archivePath));
 }

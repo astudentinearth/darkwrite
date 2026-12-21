@@ -1,4 +1,4 @@
-import { buildDwError, type UpdateServerResponse } from "@darkwrite/common";
+import { DwError, type UpdateServerResponse } from "@darkwrite/common";
 import { app } from "electron";
 import log from "electron-log";
 import { ResultAsync } from "neverthrow";
@@ -44,6 +44,6 @@ export const Updater = {
 
 export const updateCheckHandler = handler(() =>
   ResultAsync.fromPromise(checkUpdate(), (e) =>
-    buildDwError("Failed to check for updates.", String(e)),
+    DwError.new("Failed to check for updates.", String(e)),
   ),
 );

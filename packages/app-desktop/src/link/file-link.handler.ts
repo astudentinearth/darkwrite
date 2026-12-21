@@ -1,5 +1,5 @@
 import {
-  buildDwError,
+  DwError,
   type FileLinkMetadata,
   type IFileLinkAPI,
 } from "@darkwrite/common";
@@ -15,7 +15,7 @@ import { previewFileLink } from "./file-link-preview";
 function resolveMetadata(id: string, filePath: string) {
   return previewFileLink(filePath)
     .map((p) => ({ ...p, id }) satisfies FileLinkMetadata)
-    .mapErr(() => buildDwError("File link not found."));
+    .mapErr(() => DwError.new("File link not found."));
 }
 
 /** Notifies every renderer of a newly created file link so each window can

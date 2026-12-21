@@ -1,7 +1,8 @@
 import {
-  buildDwError,
   type DarkwriteUserSettings,
   DEFAULT_THEMES,
+  DwError,
+  DwErrorCode,
   parseJson,
   Theme,
 } from "@darkwrite/common";
@@ -17,7 +18,9 @@ const logInvalidTheme = (id?: string, message?: string) =>
 
 const parseTheme = (themeString: string, id?: string) =>
   parseJson(themeString)
-    .mapErr(() => buildDwError("Invalid JSON object"))
+    .mapErr(() =>
+      DwError.new("Invalid JSON object", undefined, DwErrorCode.ParseError),
+    )
     .andThen(Theme.parse)
     .orTee((err) => {
       logInvalidTheme(id, err.message);

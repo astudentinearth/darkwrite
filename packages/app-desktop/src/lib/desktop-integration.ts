@@ -1,7 +1,7 @@
 import os from "node:os";
 import {
-  buildDwError,
   type DarkwriteDesktopClientInfo,
+  DwError,
   type DwResultAsync,
   type Font,
   type IDesktopAPI,
@@ -46,7 +46,7 @@ function getAvailableFonts(): DwResultAsync<Font[]> {
   }
 
   return ResultAsync.fromPromise(_getFonts(), (err) =>
-    buildDwError("Failed to retrieve system font list.", String(err)),
+    DwError.new("Failed to retrieve system font list.", String(err)),
   );
 }
 

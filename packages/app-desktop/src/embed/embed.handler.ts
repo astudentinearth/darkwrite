@@ -1,4 +1,4 @@
-import { buildDwError, type DesktopEmbedAPI } from "@darkwrite/common";
+import { type DesktopEmbedAPI, DwError } from "@darkwrite/common";
 import { net } from "electron";
 import { okAsync, ResultAsync } from "neverthrow";
 import { showSaveDialog } from "@/api/dialog";
@@ -7,12 +7,14 @@ import { type HandlerImplements, handler } from "@/types";
 import type { IEmbedService } from "./embed.service";
 import { embedToDto } from "./embed-mapper";
 
+/** @deprecated */
 const fetchEmbed = (url: URL) =>
   ResultAsync.fromPromise(
     net.fetch(url.href).then((response) => response.arrayBuffer()),
     () => ({ type: "_internal-fetch-error" }) as const,
   );
 
+/** @deprecated */
 const fetchAndEncode = (url: URL) =>
   ResultAsync.fromPromise(
     net
@@ -27,9 +29,11 @@ const fetchAndEncode = (url: URL) =>
     () => ({ type: "_internal-fetch-error" }) as const,
   );
 
+/** @deprecated */
 export function EmbedAPI(
   embedService: IEmbedService,
 ): HandlerImplements<DesktopEmbedAPI> {
+  /** @deprecated */
   const createFromLocalFile = handler((filePath: string, workspaceId: string) =>
     embedService
       .createFromFilePath(filePath, workspaceId)
@@ -37,6 +41,7 @@ export function EmbedAPI(
       .map((embed) => ({ embed })),
   );
 
+  /** @deprecated */
   const createFromArrayBuffer = handler(
     (buffer: ArrayBuffer, fileType: string, workspaceId: string) =>
       embedService
@@ -45,6 +50,7 @@ export function EmbedAPI(
         .map((embed) => ({ embed })),
   );
 
+  /** @deprecated */
   const getById = handler((id: string) =>
     embedService
       .getEmbedById(id)
@@ -52,6 +58,7 @@ export function EmbedAPI(
       .map((embed) => ({ embed })),
   );
 
+  /** @deprecated */
   const download = handler((id: string) =>
     embedService
       .getEmbedFileUrl(id)
@@ -74,6 +81,7 @@ export function EmbedAPI(
       .orElse(() => okAsync()),
   );
 
+  /** @deprecated */
   const getEncoded = handler((ids: string[]) =>
     ResultAsync.combine(
       ids.map((id) =>
@@ -99,7 +107,7 @@ export function EmbedAPI(
         ),
       )
       .mapErr((cause) =>
-        buildDwError(
+        DwError.new(
           "Something went wrong while encoding embeds.",
           cause.message,
         ),

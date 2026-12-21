@@ -1,8 +1,4 @@
-import {
-  type CreateWorkspaceDTO,
-  getDefaultWorkspaceConfiguration,
-  type UpdateWorkspaceDTO,
-} from "@darkwrite/common";
+import type { CreateWorkspaceDTO, UpdateWorkspaceDTO } from "@darkwrite/common";
 import log from "electron-log";
 import { okAsync, ResultAsync } from "neverthrow";
 import type { DatabaseType } from "@/db";
@@ -10,7 +6,9 @@ import { resolveTx, transactional } from "@/db/transactional";
 import { NoteDAO } from "@/note/note.dao";
 import type { IDocumentService } from "@/service/document.service";
 import { WorkspaceDAO } from "./workspace.dao";
+import { WorkspaceConfig } from "./workspace-config";
 
+/** @deprecated */
 export function WorkspaceService(
   db: DatabaseType,
   documentService: IDocumentService,
@@ -37,7 +35,7 @@ export function WorkspaceService(
           ? okAsync(true)
           : createWorkspace({
               name: "My Workspace",
-              config: getDefaultWorkspaceConfiguration(),
+              config: WorkspaceConfig.default(),
             }),
       );
 
@@ -72,11 +70,17 @@ export function WorkspaceService(
     );
 
   return {
+    /** @deprecated */
     createWorkspace,
+    /** @deprecated */
     initializeDefaultWorkspace,
+    /** @deprecated */
     findById,
+    /** @deprecated */
     deleteWorkspace,
+    /** @deprecated */
     update,
+    /** @deprecated */
     getWorkspaces,
   };
 }

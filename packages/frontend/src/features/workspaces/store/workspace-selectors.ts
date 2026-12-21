@@ -21,9 +21,12 @@ export const selectCurrentWorkspace = createSelector(
     workspaces[workspaceId],
 );
 
+/**
+ * @deprecated use `selectAllWorkspaces` instead
+ */
 export const selectLocalWorkspaces = createSelector(
   [selectAllWorkspaces],
-  (workspaces) => workspaces.filter((w) => w.config.syncMode === "offline"),
+  (workspaces) => workspaces,
 );
 
 export const selectWorkspaceCount = createSelector(
