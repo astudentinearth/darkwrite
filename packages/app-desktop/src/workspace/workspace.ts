@@ -8,7 +8,7 @@ import { WorkspaceFs } from "./workspace-fs";
 function Workspace(initialConfig: WorkspaceConfig, fs: WorkspaceFs) {
   let config = initialConfig;
 
-  const getConfig = (): Readonly<WorkspaceConfig> => config;
+  const getConfig = (): WorkspaceConfig => _.cloneDeep(config);
 
   /** Updates the configuration for this workspace and persists it to disk.
    *  If the configuration cannot be saved, it does not take effect. */

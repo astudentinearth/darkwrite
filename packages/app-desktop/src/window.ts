@@ -5,6 +5,7 @@ import type {
   NativeContextMenuData,
 } from "@darkwrite/common";
 import type { BrowserWindowConstructorOptions } from "electron";
+import Config from "./config";
 import { isDev } from "./lib/dev";
 import metadata from "./metadata.json";
 import { WindowEvent } from "./types/window-events";
@@ -12,8 +13,8 @@ import { WindowEvent } from "./types/window-events";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-function getTitlebarStyle(prefs: DarkwriteUserSettings) {
-  if (prefs.appearance.useSystemWindowFrame) {
+function getTitlebarStyle(shouldUseSystemWindowFrame: boolean) {
+  if (shouldUseSystemWindowFrame) {
     return "default";
   } else {
     if (process.platform === "darwin") return "hiddenInset";
@@ -21,11 +22,12 @@ function getTitlebarStyle(prefs: DarkwriteUserSettings) {
   }
 }
 
+/** @deprecated */
 export function constructWindow(
   prefs: DarkwriteUserSettings,
   backgroundColor: string = "#000",
 ): BrowserWindowConstructorOptions {
-  const titleBarStyle = getTitlebarStyle(prefs);
+  const titleBarStyle = getTitlebarStyle(prefs.appearance.useSystemWindowFrame);
   return {
     webPreferences: {
       preload: join(__dirname, metadata.preloadScriptPath),
@@ -52,6 +54,45 @@ export function constructWindow(
     backgroundColor,
   };
 }
+
+type WindowOptions = {
+  useSystemWindowFrame: boolean;
+  width: number;
+  height: number;
+  backgroundColor: string;
+};
+
+/**
+ * @returns the window options that are common to all application windows.
+ */
+export const getDefaultWindowOptions = ({
+  useSystemWindowFrame = true,
+  width = Config.Defaults.Window.Width,
+  height = Config.Defaults.Window.Height,
+  backgroundColor = Config.Defaults.Window.BackgroundColor,
+}: Partial<WindowOptions>): BrowserWindowConstructorOptions => {
+  const opts: BrowserWindowConstructorOptions = {
+    icon: isDev() ? join(__dirname, Config.Defaults.Window.Icon) : undefined,
+    width,
+    height,
+    backgroundColor,
+    trafficLightPosition: Config.Defaults.Window.TrafficLightPosition,
+    autoHideMenuBar: true,
+  };
+
+  const titlebarStyle = getTitlebarStyle(useSystemWindowFrame);
+  opts.titleBarStyle = titlebarStyle;
+  // we don't use the overlay on macOS
+  if (process.platform !== "darwin" && titlebarStyle === "hidden") {
+    opts.titleBarOverlay = {
+      color: Config.Defaults.Window.TitlebarColor,
+      symbolColor: Config.Defaults.Window.TitlebarSymbolColor,
+      height: Config.Defaults.Window.TitlebarHeight,
+    };
+  }
+
+  return opts;
+};
 
 export function setupWindowEvents(window: Electron.BrowserWindow) {
   window.on("enter-full-screen", () => {

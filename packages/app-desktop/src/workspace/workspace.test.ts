@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DwErrorCode } from "@darkwrite/common";
-import { chmod, mkdir } from "fs-extra";
 import { createFixture } from "fs-fixture";
 import Config from "@/config";
 import { assertExists } from "@/lib/fs";

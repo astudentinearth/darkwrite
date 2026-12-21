@@ -49,10 +49,24 @@ const AppData = {
   WorkspacesFile: join(APP_DATA_DIR, "workspaces.toml"),
 };
 
+const Defaults = {
+  Window: {
+    Width: 1000,
+    Height: 700,
+    TitlebarColor: "#13131300",
+    TitlebarSymbolColor: "#FFFFFF",
+    TitlebarHeight: 48,
+    BackgroundColor: "#000000",
+    TrafficLightPosition: { x: 15, y: 15 },
+    Icon: "../resources/darkwrite_icon.png",
+  },
+};
+
 const Config = {
   Links,
   Workspace,
   AppData,
+  Defaults,
 };
 
 export default Config;

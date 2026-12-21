@@ -3,7 +3,7 @@
 import { accessSync } from "node:fs";
 import path from "node:path";
 import { DwError, DwErrorCode, dwErr } from "@darkwrite/common";
-import fse, { readFile } from "fs-extra";
+import fse, { readFile, stat } from "fs-extra";
 import { ok, Result, ResultAsync } from "neverthrow";
 import writeFile from "write-file-atomic";
 
@@ -103,3 +103,11 @@ export const ensureDirs = (...paths: string[]) =>
  */
 export const isDirEmpty = (dir: string) =>
   fsResult(fse.readdir(dir)).map((files) => files.length === 0);
+
+/**
+ * Identifies a file or directory.
+ * @param path
+ * @returns a string ID if we can access the file, `DwErrorCode.IoError` otherwise.
+ */
+export const identifyPath = (path: string) =>
+  fsResult(stat(path, { bigint: true })).map((s) => `${s.dev}:${s.ino}`);
