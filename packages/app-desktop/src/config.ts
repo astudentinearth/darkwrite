@@ -71,11 +71,22 @@ const Defaults = {
   },
 };
 
+const Development = {
+  DevServerUrl: process.env.ELECTRON_RENDERER_URL ?? "http://localhost:5173",
+};
+
+const Runtime = {
+  PreloadScript: "preload.js",
+  WebcontentsHtml: "../index.html",
+};
+
 const Config = {
   Links,
   Workspace,
   AppData,
   Defaults,
+  Development,
+  Runtime,
 };
 
 export default Config;

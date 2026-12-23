@@ -1,11 +1,14 @@
 import data from "@emoji-mart/data";
-import { init } from "emoji-mart";
+import { init as initEmojiPicker } from "emoji-mart";
 import App from "./App";
-import { DarkwriteAPIClient } from "./api/api-client";
-import Onboarding from "./features/onboarding/onboarding";
+import {
+  DarkwriteAPIClient,
+  initializeWorkspaceManagerApi,
+} from "./api/api-client";
 import "./globals.css";
 import "./i18n";
-import { okAsync } from "neverthrow";
+import { dwErr } from "@darkwrite/common";
+import { ok, safeTry } from "neverthrow";
 import { flushPendingEditorSaves } from "./features/editor/store/editor-middleware";
 import {
   InitializationFailureScreen,
@@ -37,29 +40,30 @@ const renderApp = () =>
       ),
     );
 
-const renderOnboarding = () => {
-  ReactRootContainer.root.render(<Onboarding />);
-};
+const init = () =>
+  safeTry(async function* () {
+    await window.initPreload();
+    DarkwriteAPIClient.initialize();
+    initializeWorkspaceManagerApi();
 
-const initialize = async () => {
-  await window.initPreload();
-  DarkwriteAPIClient.initialize();
-  window.addEventListener("beforeunload", flushPendingEditorSaves);
-  init({ data });
-  initializeUserPrefs(store)
-    .andThen(initalizePlatform)
-    .andThen(DarkwriteAPIClient.onboarding.isNewUser)
-    .andThen((isNew) => {
-      if (isNew) {
-        renderOnboarding();
-        return okAsync();
-      } else return renderApp();
-    })
-    .orTee((err) =>
-      ReactRootContainer.root.render(
-        <InitializationFailureScreen error={err} />,
-      ),
-    );
-};
+    if (window.api) {
+      // we are in a workbench
+      window.addEventListener("beforeunload", flushPendingEditorSaves);
+      initEmojiPicker({ data });
+      yield* initializeUserPrefs(store).andThen(initalizePlatform);
+      return renderApp();
+    } else if (window.workspaceManagerApi) {
+      // we are in the workspace manager
+      ReactRootContainer.root.render(<span> Let's create a workspace ;)</span>);
+      return ok();
+    } else
+      dwErr(
+        "Neither window.api nor window.workspaceManagerApi is defined. This should never happen.",
+      );
 
-initialize();
+    return ok();
+  }).orTee((err) =>
+    ReactRootContainer.root.render(<InitializationFailureScreen error={err} />),
+  );
+
+init();

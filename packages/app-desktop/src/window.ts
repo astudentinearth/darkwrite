@@ -4,8 +4,13 @@ import type {
   DarkwriteUserSettings,
   NativeContextMenuData,
 } from "@darkwrite/common";
-import type { BrowserWindowConstructorOptions } from "electron";
+import {
+  type BrowserWindow,
+  type BrowserWindowConstructorOptions,
+  shell,
+} from "electron";
 import Config from "./config";
+import { type ApiScope, withApiScopeArg } from "./ipc/ipc-shared";
 import { isDev } from "./lib/dev";
 import metadata from "./metadata.json";
 import { WindowEvent } from "./types/window-events";
@@ -56,10 +61,11 @@ export function constructWindow(
 }
 
 type WindowOptions = {
-  useSystemWindowFrame: boolean;
-  width: number;
-  height: number;
-  backgroundColor: string;
+  useSystemWindowFrame?: boolean;
+  width?: number;
+  height?: number;
+  backgroundColor?: string;
+  apiScope: ApiScope;
 };
 
 /**
@@ -70,7 +76,8 @@ export const getDefaultWindowOptions = ({
   width = Config.Defaults.Window.Width,
   height = Config.Defaults.Window.Height,
   backgroundColor = Config.Defaults.Window.BackgroundColor,
-}: Partial<WindowOptions>): BrowserWindowConstructorOptions => {
+  apiScope,
+}: WindowOptions): BrowserWindowConstructorOptions => {
   const opts: BrowserWindowConstructorOptions = {
     icon: isDev() ? join(__dirname, Config.Defaults.Window.Icon) : undefined,
     width,
@@ -78,6 +85,10 @@ export const getDefaultWindowOptions = ({
     backgroundColor,
     trafficLightPosition: Config.Defaults.Window.TrafficLightPosition,
     autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, Config.Runtime.PreloadScript),
+      additionalArguments: [withApiScopeArg(apiScope)],
+    },
   };
 
   const titlebarStyle = getTitlebarStyle(useSystemWindowFrame);
@@ -122,3 +133,27 @@ export function setupWindowEvents(window: Electron.BrowserWindow) {
     window.webContents.send(WindowEvent.CONTEXT_MENU, data);
   });
 }
+
+/**
+ * Prevents URLs from loading inside the webview and routes them
+ * to the default browser/app instead.
+ * @param window
+ */
+export const denyExternalUrls = (window: BrowserWindow) => {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+};
+
+/**
+ * Loads the correct application URL into the window.
+ * @param window
+ */
+export const loadApplication = (win: BrowserWindow) => {
+  if (isDev()) {
+    win.loadURL(Config.Development.DevServerUrl);
+  } else {
+    win.loadFile(join(__dirname, Config.Runtime.WebcontentsHtml));
+  }
+};

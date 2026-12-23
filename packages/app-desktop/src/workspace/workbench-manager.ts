@@ -5,10 +5,16 @@ import {
 } from "@darkwrite/common";
 import { Mutex } from "async-mutex";
 import { BrowserWindow } from "electron";
+import _ from "lodash";
 import { okAsync, safeTry } from "neverthrow";
+import { ApiScope } from "@/ipc/ipc-shared";
 import { identifyPath, pathExists } from "@/lib/fs";
 import { type HandlerImplements, handler } from "@/types";
-import { getDefaultWindowOptions } from "@/window";
+import {
+  denyExternalUrls,
+  getDefaultWindowOptions,
+  loadApplication,
+} from "@/window";
 import { openWorkspace, type Workspace } from "./workspace";
 
 type WindowId = number; // https://www.electronjs.org/docs/latest/api/browser-window#winid-readonly
@@ -24,6 +30,8 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
   const directoryToWindow = new Map<string, WindowId>();
 
   const openMutex = new Mutex();
+
+  let workspaceManagerWindow: BrowserWindow | null = null;
 
   /** Focuses the window with the associated directory ID.
    * @returns `true` if a window actually exists, `false` if no window is open for it.
@@ -41,6 +49,7 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
     if (focusWindowByDirectory(dirId)) return;
     const opts = getDefaultWindowOptions({
       useSystemWindowFrame: getSettings().appearance.useSystemWindowFrame,
+      apiScope: ApiScope.Workbench,
     });
     //TODO: fix preload here
     const window = new BrowserWindow(opts);
@@ -83,8 +92,35 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
    */
   const open = (path: string) => runExclusive(openMutex, () => _open(path));
 
+  /**
+   * Show the workspace manager window. If it's already open,
+   * it will be focused.
+   */
+  const showManager = () => {
+    if (workspaceManagerWindow) {
+      workspaceManagerWindow.focus();
+      return;
+    }
+
+    const options = getDefaultWindowOptions({
+      useSystemWindowFrame: getSettings().appearance.useSystemWindowFrame,
+      apiScope: ApiScope.WorkspaceManager,
+    });
+
+    workspaceManagerWindow = new BrowserWindow(options);
+
+    denyExternalUrls(workspaceManagerWindow);
+
+    workspaceManagerWindow.on("closed", () => {
+      workspaceManagerWindow = null;
+    });
+
+    loadApplication(workspaceManagerWindow);
+  };
+
   return {
     open,
+    showManager,
   };
 }
 

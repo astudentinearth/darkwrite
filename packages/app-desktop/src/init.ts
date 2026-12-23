@@ -201,5 +201,9 @@ export const initv2 = () =>
       ApiScope.WorkspaceManager,
     );
 
+    setupCsp();
+    initAppMenu();
+    workbenchManager.showManager();
+
     return okAsync();
   }).mapErr(bail);
