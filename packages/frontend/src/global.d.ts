@@ -5,6 +5,7 @@ import type {
   DarkwriteIPCBridge,
   ElectronWebUtils,
   WindowEvents,
+  WorkspaceManagerIPCBridge,
 } from "@darkwrite/common";
 
 /**
@@ -20,10 +21,16 @@ interface WindowControlsOverlay extends EventTarget {
 declare global {
   interface Window {
     /**
-     * Interface with the Electron main process.
+     * Interface with the Electron main process (workbench window)
      * @platform electron
      */
-    api: DarkwriteIPCBridge;
+    api?: DarkwriteIPCBridge;
+
+    /**
+     * Interface with the Electron main process (workspace manager window)
+     */
+    workspaceManagerApi?: WorkspaceManagerIPCBridge;
+
     /**
      * Utility to get full paths of File objects in Electron windows.
      * @platform electron

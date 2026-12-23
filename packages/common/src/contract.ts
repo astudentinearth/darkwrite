@@ -26,7 +26,8 @@ import type { DwError, DwResultAsync } from "./result";
 import type { DarkwriteUserSettings } from "./settings";
 import type { WorkspaceResponseDTO, WorkspacesResponseDTO } from "./workspace";
 
-export type ApiResult<T> = ResultAsync<T, DwError>;
+/** @deprecated useless wrapper */
+export type ApiResult<T> = DwResultAsync<T>;
 export type NoReturn = ResultAsync<void, never>;
 
 export interface INoteAPI {
@@ -74,6 +75,9 @@ export interface INoteAPI {
   import: () => ApiResult<NoteImportResult>;
 }
 
+/**
+ * @deprecated will be removed in v2
+ */
 export interface IWorkspaceAPI {
   create: (dto: CreateWorkspaceDTO) => ApiResult<WorkspaceResponseDTO>;
   update: (
@@ -84,6 +88,9 @@ export interface IWorkspaceAPI {
   delete: (id: string) => ApiResult<void>;
 }
 
+/**
+ * @deprecated
+ */
 export interface IEmbedAPI {
   create: (dto: CreateEmbedDTO) => ApiResult<EmbedResponseDTO>;
   getById: (id: string) => ApiResult<EmbedResponseDTO>;
@@ -155,7 +162,7 @@ export interface IFileLinkAPI {
   getAll: () => ApiResult<FileLinkMetadata[]>;
 }
 
-/** Desktop specific bridge. This is decorated with IEmbedAPI on the frontend */
+/** @deprecated Desktop specific bridge. This is decorated with IEmbedAPI on the frontend */
 export interface DesktopEmbedAPI {
   createFromLocalFile: (
     filePath: string,
@@ -184,6 +191,18 @@ export type DarkwriteIPCBridge = {
   checkUpdate: CheckUpdateFn;
   showAppMenu: () => NoReturn;
 };
+
+/** Privileged APIs intended for use only in the workspace manager window. */
+export interface WorkspaceManagerIPCBridge {
+  /**
+   * Open a directory as a workspace, initializing it if it's a new workspace. If the directory does
+   * not exist, it will be created recursively. This will also open a window for said workspace.
+   * @remarks **HIGH PRIVILEGE API:** this will open an arbitrary folder as a workspace. Only for use in workspace manager windows.
+   * @param path a directory path
+   * @returns nothing, or a failure.
+   */
+  openPathAsWorkspace: (path: string) => DwResultAsync<void>;
+}
 
 export interface WindowEvents {
   onEnterFullScreen: (callback: () => void) => void;

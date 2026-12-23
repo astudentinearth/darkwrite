@@ -53,3 +53,17 @@ export type DeepPartial<T> = {
 export function isNotUndefined<T>(value: T | undefined): value is T {
   return value !== undefined;
 }
+
+/**
+ * Checks if `value` is a member of string enum `e`
+ * @param e
+ * @param value
+ * @returns true if it's a member of the enum, false otherwise
+ */
+export function isEnumMember<T extends Record<string, string>>(
+  e: T,
+  value: unknown,
+): value is T[keyof T] {
+  if (typeof value !== "string") return false;
+  return Object.values(e).includes(value);
+}

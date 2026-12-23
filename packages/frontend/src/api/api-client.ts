@@ -1,25 +1,27 @@
 import {
   type CheckUpdateFn,
-  type DarkwriteIPCBridge,
   hydrateResultAsync,
+  type IBackupAPI,
   type IDesktopAPI,
   type IEmbedAPI,
   type IFileLinkAPI,
   type INoteAPI,
+  type IOnboardingAPI,
   type ISettingsAPI,
   type IThemeAPI,
   type IWorkspaceAPI,
+  type WorkspaceManagerIPCBridge,
 } from "@darkwrite/common";
 import _ from "lodash";
 import { EmbedAdapter } from "./local/embed-local-adapter";
 
-function resultHydrationMiddleware(api: typeof window.api) {
+function resultHydrationMiddleware<T>(api: T) {
   const clone = _.cloneDeepWith(api, (value) => {
     if (_.isFunction(value))
       return (...args: unknown[]) => hydrateResultAsync(value(...args));
     else return undefined;
   });
-  return clone as DarkwriteIPCBridge;
+  return clone as T; // there's no way we are convincing TypeScript here.
 }
 
 // biome-ignore lint/complexity/noStaticOnlyClass: we want this as a namespace
@@ -30,12 +32,13 @@ export class DarkwriteAPIClient {
   static settings: ISettingsAPI;
   static theme: IThemeAPI;
   static desktop: IDesktopAPI;
-  static onboarding: typeof window.api.onboarding;
-  static backup: typeof window.api.backup;
+  static onboarding: IOnboardingAPI;
+  static backup: IBackupAPI;
   static fileLink: IFileLinkAPI;
   static checkUpdate: CheckUpdateFn;
 
   static initialize() {
+    if (!window.api) return;
     const api = resultHydrationMiddleware(window.api);
     DarkwriteAPIClient.note = api.note;
     DarkwriteAPIClient.workspace = api.workspace;
@@ -49,3 +52,12 @@ export class DarkwriteAPIClient {
     DarkwriteAPIClient.checkUpdate = api.checkUpdate;
   }
 }
+
+export let WorkspaceManagerAPIClient: WorkspaceManagerIPCBridge;
+
+export const initializeWorkspaceManagerApi = () => {
+  if (!window.workspaceManagerApi) return;
+  WorkspaceManagerAPIClient = resultHydrationMiddleware(
+    window.workspaceManagerApi,
+  );
+};

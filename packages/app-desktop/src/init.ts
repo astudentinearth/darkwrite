@@ -8,7 +8,7 @@ import {
 } from "@darkwrite/common";
 import { app, BrowserWindow, dialog, protocol, shell } from "electron";
 import log from "electron-log/main.js";
-import { okAsync } from "neverthrow";
+import { okAsync, safeTry } from "neverthrow";
 import { embedProtocolHandler } from "@/embed/embed-protocol-handler";
 import { BackupApiBridge } from "./api/backup.electron";
 import { setupCsp } from "./csp";
@@ -38,10 +38,15 @@ import { SettingsService } from "./settings/settings.service";
 import { ThemeAPI } from "./theme/theme.handler";
 import { ThemeService } from "./theme/theme.service";
 import { type HandlerImplements, handler } from "./types";
+import { ApiScope } from "./types/ipc-shared";
 import {
   constructWindow,
   setupWindowEvents as setupBrowserWindowEvents,
 } from "./window";
+import {
+  WorkbenchManager,
+  WorkspaceManagerApiBridge,
+} from "./workspace/workbench-manager";
 import { WorkspaceAPI } from "./workspace/workspace.handler";
 import { WorkspaceService } from "./workspace/workspace.service";
 
@@ -56,13 +61,14 @@ let win: BrowserWindow | null;
 const bail = (msg: string | DwError): never => {
   log.error("== INITIALIZATION FAILURE ==");
   dialog.showErrorBox(
-    "Darkwrite failed to start",
-    typeof msg === "string" ? msg : `${msg.message} cause:${String(msg.cause)}`,
+    "Darkwrite failed to start", //FIXME localization
+    typeof msg === "string" ? msg : `${msg.message} cause:${String(msg.cause)}`, //FIXME use DwError.stringify()
   );
   app.quit();
   panic(typeof msg === "string" ? msg : `${msg.message} cause:${msg.cause}`);
 };
 
+/** @deprecated we no longer have a "main window" */
 async function showMainWindow(
   settings: DarkwriteUserSettings,
   background: string,
@@ -84,23 +90,22 @@ async function showMainWindow(
   initAppMenu();
 }
 
-function setupWindowEvents() {
-  app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-      app.quit();
-      win = null;
-    }
-  });
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+    win = null;
+  }
+});
 
-  app.on("second-instance", () => {
-    const mainWindow = BrowserWindow.getAllWindows()[0];
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
-  });
-}
+app.on("second-instance", () => {
+  const mainWindow = BrowserWindow.getAllWindows()[0];
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
 
+/** @deprecated will be removed in v2 */
 export async function init() {
   log.initialize();
   log.transports.file.level = isDev() ? "debug" : "info";
@@ -152,7 +157,7 @@ export async function init() {
     onboarding: onboardingService.ipcHandlers,
   };
 
-  setupAPI(apiBridge);
+  setupAPI(apiBridge, ApiScope.Workbench);
 
   await workspaceService
     .initializeDefaultWorkspace()
@@ -162,9 +167,7 @@ export async function init() {
   // must happen after settings are loaded and before the menu is built
   initI18n(settingsService.getSettings().client.language);
 
-  // We change the session data directory to avoid polluting user data any further
-  app.setPath("sessionData", Paths.SESSION_DATA_DIR);
-  setupWindowEvents();
+  //FIXME this protocol will be removed
   protocol.handle("embed", embedProtocolHandler(embedService));
 
   showMainWindow(
@@ -180,3 +183,23 @@ export async function init() {
       );
   });
 }
+
+export const initv2 = () =>
+  safeTry(async function* () {
+    log.initialize();
+    log.transports.file.level = isDev() ? "debug" : "info";
+
+    // FIXME: use TOML soon
+    const settingsService = SettingsService(Paths.SETTINGS_PATH);
+    yield* settingsService.loadFromFile();
+
+    const workbenchManager = WorkbenchManager(settingsService.getSettings);
+
+    //TODO: setupAPI(Workbench)
+    setupAPI(
+      WorkspaceManagerApiBridge(workbenchManager),
+      ApiScope.WorkspaceManager,
+    );
+
+    return okAsync();
+  }).mapErr(bail);

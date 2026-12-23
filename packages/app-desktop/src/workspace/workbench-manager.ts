@@ -1,8 +1,13 @@
-import { type DarkwriteUserSettings, runExclusive } from "@darkwrite/common";
+import {
+  type DarkwriteUserSettings,
+  runExclusive,
+  type WorkspaceManagerIPCBridge,
+} from "@darkwrite/common";
 import { Mutex } from "async-mutex";
 import { BrowserWindow } from "electron";
 import { okAsync, safeTry } from "neverthrow";
 import { identifyPath, pathExists } from "@/lib/fs";
+import { type HandlerImplements, handler } from "@/types";
 import { getDefaultWindowOptions } from "@/window";
 import { openWorkspace, type Workspace } from "./workspace";
 
@@ -82,3 +87,11 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
     open,
   };
 }
+
+export type WorkbenchManager = ReturnType<typeof WorkbenchManager>;
+
+export const WorkspaceManagerApiBridge = (
+  workbenchManager: WorkbenchManager,
+): HandlerImplements<WorkspaceManagerIPCBridge> => ({
+  openPathAsWorkspace: handler(workbenchManager.open),
+});

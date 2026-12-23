@@ -11,6 +11,7 @@ import {
   type IPCMainListenerUnion,
   type IPCMainListenerWithoutEvent,
 } from "@/types";
+import { ApiScope, ChannelPrefix, getChannelName } from "@/types/ipc-shared";
 
 export type NestedApiBridge = {
   [key: string]: IPCHandler<boolean> | NestedApiBridge;
@@ -42,7 +43,7 @@ const registerHandler = (
 const registerBridge = (channelPrefix: string, api: NestedApiBridge) => {
   recursiveKeys(api, (val) => val instanceof IPCHandler).forEach((keyPath) => {
     const handler = find(api, keyPath) as IPCHandler<boolean>;
-    const channel = channelPrefix.concat(".").concat(keyPath.join("."));
+    const channel = getChannelName(channelPrefix, keyPath);
     registerHandler(channel, handler.withEvent, handler.listener);
   });
 };
@@ -55,13 +56,14 @@ export const buildPreloadObject = (api: NestedApiBridge) => {
   return obj;
 };
 
-let initialized = false;
+const initialized: Record<ApiScope, boolean> = {
+  [ApiScope.Workbench]: false,
+  [ApiScope.WorkspaceManager]: false,
+};
 
-export function setupAPI(bridge: NestedApiBridge) {
-  if (initialized) return;
-  ipcMain.handle("$darkwrite.build-preload-api-object", () =>
-    buildPreloadObject(bridge),
-  );
-  registerBridge("api", bridge);
-  initialized = true;
+export function setupAPI(bridge: NestedApiBridge, permissionMode: ApiScope) {
+  if (initialized[permissionMode]) return;
+  ipcMain.handle(permissionMode, () => buildPreloadObject(bridge));
+  registerBridge(ChannelPrefix[permissionMode], bridge);
+  initialized[permissionMode] = true;
 }

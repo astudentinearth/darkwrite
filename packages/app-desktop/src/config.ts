@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "electron";
+import { isDev } from "./lib/dev";
 
 const Links = {
   Website: "https://darkwrite.app",
@@ -47,6 +48,14 @@ const AppData = {
   ThemeDir: join(APP_DATA_DIR, "themes/"),
   /** Path to file that stores known workspaces. */
   WorkspacesFile: join(APP_DATA_DIR, "workspaces.toml"),
+  /**
+   * Chromium dumpster directory. Don't put anything that isn't disposable.
+   * Must be set before `app.whenReady()` (https://www.electronjs.org/docs/latest/api/app#appsetpathname-path)
+   */
+  ElectronSessionDirectory: join(
+    DATA_ROOT,
+    isDev() ? "electron-session-dev" : "electron-session",
+  ),
 };
 
 const Defaults = {
