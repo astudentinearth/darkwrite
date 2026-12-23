@@ -6,21 +6,29 @@ import {
 } from "@darkwrite/common";
 import { ipcMain } from "electron";
 import log from "electron-log";
+import { ApiScope, ChannelPrefix, getChannelName } from "@/ipc/ipc-shared";
 import {
   IPCHandler,
-  type IPCMainListenerUnion,
+  type IPCMainListener,
   type IPCMainListenerWithoutEvent,
 } from "@/types";
-import { ApiScope, ChannelPrefix, getChannelName } from "@/types/ipc-shared";
 
+/** Recursive type for an API handler tree. Each leaf must be a handler. */
 export type NestedApiBridge = {
   [key: string]: IPCHandler<boolean> | NestedApiBridge;
 };
 
+/**
+ * Registers an IPC handler.
+ * @param channel
+ * @param withEvent whether the handler should receive the IPC event
+ * @param listener
+ * @param _ipcMain
+ */
 const registerHandler = (
   channel: string,
   withEvent: boolean,
-  listener: IPCMainListenerUnion,
+  listener: IPCMainListener,
   _ipcMain = ipcMain,
 ) => {
   try {
@@ -48,6 +56,11 @@ const registerBridge = (channelPrefix: string, api: NestedApiBridge) => {
   });
 };
 
+/**
+ * Builds the API skeleton for use by the preload script.
+ * @param api
+ * @returns
+ */
 export const buildPreloadObject = (api: NestedApiBridge) => {
   const obj = {};
   recursiveKeys(api, (val) => val instanceof IPCHandler).forEach((keyPath) =>

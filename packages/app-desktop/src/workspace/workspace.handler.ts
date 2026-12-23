@@ -7,7 +7,7 @@ import {
   UpdateWorkspaceDTOSchema,
   validateSchema,
 } from "@darkwrite/common";
-import { type HandlerImplements, handler } from "../types/ipc-handler";
+import { type HandlerImplements, handler } from "../ipc/ipc-handler";
 import type { IWorkspaceService } from "./workspace.service";
 import { workspaceToDto } from "./workspace-mapper";
 

@@ -3,34 +3,35 @@ import type { ExtractResultTypes, OmitFirstParameter } from "@darkwrite/common";
 import type { IpcMainInvokeEvent } from "electron";
 import type { Result, ResultAsync } from "neverthrow";
 
-export type IPCMainListener = (
+export type IPCMainListenerWithEvent = (
   event: IpcMainInvokeEvent,
   ...args: any[]
 ) => ResultAsync<any, any> | Result<any, any>;
 
-export type IPCMainListenerWithoutEvent = OmitFirstParameter<IPCMainListener>;
+export type IPCMainListenerWithoutEvent =
+  OmitFirstParameter<IPCMainListenerWithEvent>;
 
-export type IPCMainListenerUnion =
-  | IPCMainListener
+export type IPCMainListener =
+  | IPCMainListenerWithEvent
   | IPCMainListenerWithoutEvent;
 
 export type IPCListener<WithEvent extends boolean> = WithEvent extends true
-  ? IPCMainListener
+  ? IPCMainListenerWithEvent
   : IPCMainListenerWithoutEvent;
 
-export type GetMainHandlerParams<Handler extends IPCMainListenerUnion> =
+export type GetMainHandlerParams<Handler extends IPCMainListener> =
   Parameters<Handler> extends [infer First, ...args: infer Args]
     ? [First] extends [Electron.IpcMainInvokeEvent]
       ? Args
       : Parameters<Handler>
     : [];
 
-export type GetPreloadReturnType<Handler extends IPCMainListenerUnion> =
+export type GetPreloadReturnType<Handler extends IPCMainListener> =
   ExtractResultTypes<Handler> extends [infer T, infer E]
     ? ResultAsync<T, E>
     : never;
 
-export type IPCPreloadHandler<Handler extends IPCMainListenerUnion> = (
+export type IPCPreloadHandler<Handler extends IPCMainListener> = (
   ...args: GetMainHandlerParams<Handler>
 ) => GetPreloadReturnType<Handler>;
 
@@ -66,7 +67,7 @@ export function handler<T extends IPCListener<true>>(
   fn: T,
   withEvent: true,
 ): IPCHandler<true, T>;
-export function handler<T extends IPCMainListenerUnion>(
+export function handler<T extends IPCMainListener>(
   fn: T,
   withEvent: boolean = false,
 ): IPCHandler<boolean, T> {

@@ -18,6 +18,7 @@ import { EmbedAPI } from "./embed/embed.handler";
 import { EmbedService } from "./embed/embed.service";
 import { initI18n, setLanguage } from "./i18n";
 import { setupAPI } from "./ipc/api";
+import { ApiScope } from "./ipc/ipc-shared";
 import { SettingsAPI } from "./ipc/settings.handler";
 import { EmbedFileStore } from "./lib/blob-store";
 import { DesktopApiBridge } from "./lib/desktop-integration";
@@ -38,7 +39,6 @@ import { SettingsService } from "./settings/settings.service";
 import { ThemeAPI } from "./theme/theme.handler";
 import { ThemeService } from "./theme/theme.service";
 import { type HandlerImplements, handler } from "./types";
-import { ApiScope } from "./types/ipc-shared";
 import {
   constructWindow,
   setupWindowEvents as setupBrowserWindowEvents,

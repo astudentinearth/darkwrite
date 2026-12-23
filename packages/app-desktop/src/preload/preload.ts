@@ -14,7 +14,7 @@ import {
   ChannelPrefix,
   extractApiScopeArg,
   getChannelName,
-} from "@/types/ipc-shared";
+} from "@/ipc/ipc-shared";
 import { AppMenuEvent, WindowEvent } from "@/types/window-events";
 
 /**

@@ -18,9 +18,9 @@ import {
 } from "@/api/dialog";
 import type { NoteRow } from "@/db/schema";
 import { readFileUtf8, writeBinaryFile, writeFileUtf8 } from "@/lib/fs";
+import { type HandlerImplements, handler } from "../ipc/ipc-handler";
 import printToPdf from "../lib/print-to-pdf";
 import type { IDocumentService } from "../service/document.service";
-import { type HandlerImplements, handler } from "../types/ipc-handler";
 import type { INoteService } from "./note.service";
 import { notesToDto } from "./note-mapper";
 import type { INoteQueryService } from "./note-query.service";
