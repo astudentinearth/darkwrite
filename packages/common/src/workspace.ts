@@ -18,3 +18,11 @@ export interface WorkspaceResponseDTO {
 export interface WorkspacesResponseDTO {
   workspaces: Workspace[];
 }
+
+export interface WorkspaceV2 {
+  /** Usually the basename of the directory. */
+  name: string;
+
+  /** Full path to the workspace directory. */
+  path: string;
+}

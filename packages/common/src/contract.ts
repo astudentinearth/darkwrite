@@ -202,6 +202,11 @@ export interface WorkspaceManagerIPCBridge {
    * @returns nothing, or a failure.
    */
   openPathAsWorkspace: (path: string) => DwResultAsync<void>;
+
+  /** Prompt the user with a folder picker dialog, and open the selected directory as a workspace.
+   * If an error occurs, a native error box gets displayed.
+   */
+  openWorkspaceWithFolderChooser: () => DwResultAsync<void>;
 }
 
 export interface WindowEvents {

@@ -205,6 +205,26 @@
   }
 }
 
+@utility type-ui-h1 {
+  @apply font-medium leading-10 text-[32px] tracking-tight;
+}
+
+h1:not(.ProseMirror h1) {
+  @apply type-ui-h1;
+}
+
+@utility type-ui-small {
+  @apply font-normal text-[12px] leading-4 tracking-normal;
+}
+
+@utility type-ui-small-oneline {
+  @apply type-ui-small leading-3;
+}
+
+@utility type-ui-normal {
+  @apply text-[14px] leading-5;
+}
+
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -255,7 +275,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground w-full h-full m-0;
+    @apply bg-background text-foreground w-full h-full m-0 type-ui-normal;
   }
   progress {
     appearance: none;

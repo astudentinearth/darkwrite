@@ -1,12 +1,13 @@
 import {
   type DarkwriteUserSettings,
+  DwError,
   runExclusive,
   type WorkspaceManagerIPCBridge,
 } from "@darkwrite/common";
 import { Mutex } from "async-mutex";
-import { BrowserWindow } from "electron";
-import _ from "lodash";
-import { okAsync, safeTry } from "neverthrow";
+import { BrowserWindow, dialog } from "electron";
+import { ok, okAsync, safeTry } from "neverthrow";
+import Config from "@/config";
 import { ApiScope } from "@/ipc/ipc-shared";
 import { identifyPath, pathExists } from "@/lib/fs";
 import { type HandlerImplements, handler } from "@/types";
@@ -51,8 +52,8 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
       useSystemWindowFrame: getSettings().appearance.useSystemWindowFrame,
       apiScope: ApiScope.Workbench,
     });
-    //TODO: fix preload here
     const window = new BrowserWindow(opts);
+    loadApplication(window);
 
     directoryToWindow.set(dirId, window.id);
     directoryToWorkspace.set(dirId, workspace);
@@ -105,7 +106,10 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
     const options = getDefaultWindowOptions({
       useSystemWindowFrame: getSettings().appearance.useSystemWindowFrame,
       apiScope: ApiScope.WorkspaceManager,
+      width: Config.Defaults.WorkspaceManagerWindow.Width,
+      height: Config.Defaults.WorkspaceManagerWindow.Height,
     });
+    options.resizable = false;
 
     workspaceManagerWindow = new BrowserWindow(options);
 
@@ -118,9 +122,34 @@ export function WorkbenchManager(getSettings: () => DarkwriteUserSettings) {
     loadApplication(workspaceManagerWindow);
   };
 
+  const closeManager = () => {
+    workspaceManagerWindow?.close();
+  };
+
+  const pickDirectoryAndOpen = () =>
+    safeTry(async function* () {
+      // never pass multiSelection here!
+      const opts: Electron.OpenDialogOptions = {
+        properties: ["openDirectory", "createDirectory"],
+      };
+
+      //TODO: this deserves a helper
+      const result = await (workspaceManagerWindow
+        ? dialog.showOpenDialog(workspaceManagerWindow, opts)
+        : dialog.showOpenDialog(opts));
+      if (!result.canceled) {
+        yield* open(result.filePaths[0]).andTee(closeManager);
+      }
+      return ok();
+    }).orTee((err) => {
+      dialog.showErrorBox("Couldn't open workspace.", DwError.stringify(err));
+    });
+
   return {
     open,
     showManager,
+    closeManager,
+    pickDirectoryAndOpen,
   };
 }
 
@@ -129,5 +158,10 @@ export type WorkbenchManager = ReturnType<typeof WorkbenchManager>;
 export const WorkspaceManagerApiBridge = (
   workbenchManager: WorkbenchManager,
 ): HandlerImplements<WorkspaceManagerIPCBridge> => ({
-  openPathAsWorkspace: handler(workbenchManager.open),
+  openPathAsWorkspace: handler((path: string) =>
+    workbenchManager.open(path).andTee(workbenchManager.closeManager),
+  ),
+  openWorkspaceWithFolderChooser: handler(
+    workbenchManager.pickDirectoryAndOpen,
+  ),
 });

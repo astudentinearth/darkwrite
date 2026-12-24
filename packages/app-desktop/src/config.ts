@@ -69,6 +69,10 @@ const Defaults = {
     TrafficLightPosition: { x: 15, y: 15 },
     Icon: "../resources/darkwrite_icon.png",
   },
+  WorkspaceManagerWindow: {
+    Width: 540,
+    Height: 640,
+  },
 };
 
 const Development = {

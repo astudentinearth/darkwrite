@@ -193,12 +193,25 @@ export const initv2 = () =>
     const settingsService = SettingsService(Paths.SETTINGS_PATH);
     yield* settingsService.loadFromFile();
 
+    // must happen after settings are loaded and before the menu is built
+    initI18n(settingsService.getSettings().client.language);
+
     const workbenchManager = WorkbenchManager(settingsService.getSettings);
 
-    //TODO: setupAPI(Workbench)
     setupAPI(
       WorkspaceManagerApiBridge(workbenchManager),
       ApiScope.WorkspaceManager,
+    );
+
+    // stub
+    setupAPI(
+      {
+        showAppMenu: handler(() => {
+          showAppMenu();
+          return okAsync();
+        }),
+      },
+      ApiScope.Workbench,
     );
 
     setupCsp();

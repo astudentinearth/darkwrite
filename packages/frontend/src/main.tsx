@@ -7,13 +7,14 @@ import {
 } from "./api/api-client";
 import "./globals.css";
 import "./i18n";
-import { dwErr } from "@darkwrite/common";
+import { DarkwriteDefault, dwErr } from "@darkwrite/common";
 import { ok, safeTry } from "neverthrow";
 import { flushPendingEditorSaves } from "./features/editor/store/editor-middleware";
 import {
   InitializationFailureScreen,
   RootErrorBoundary,
 } from "./features/error/root-error-boundary";
+import { WorkspaceManagerRoot } from "./features/workspace-manager/root";
 import {
   checkForUpdatesOnStartup,
   correctWorkspaceState,
@@ -23,6 +24,7 @@ import {
   loadInitialNotes,
 } from "./init";
 import { initalizePlatform } from "./lib/platform";
+import { applyTheme } from "./lib/theme-util";
 import { ReactRootContainer } from "./react-root-helper";
 import store from "./store";
 
@@ -51,10 +53,12 @@ const init = () =>
       window.addEventListener("beforeunload", flushPendingEditorSaves);
       initEmojiPicker({ data });
       yield* initializeUserPrefs(store).andThen(initalizePlatform);
-      return renderApp();
+      alert("Hello world from a workspace!");
+      return ok();
     } else if (window.workspaceManagerApi) {
       // we are in the workspace manager
-      ReactRootContainer.root.render(<span> Let's create a workspace ;)</span>);
+      applyTheme(DarkwriteDefault);
+      ReactRootContainer.root.render(<WorkspaceManagerRoot />);
       return ok();
     } else
       dwErr(
