@@ -48,6 +48,8 @@ const AppData = {
   ThemeDir: join(APP_DATA_DIR, "themes/"),
   /** Path to file that stores known workspaces. */
   WorkspacesFile: join(APP_DATA_DIR, "workspaces.toml"),
+  /** Backup file for workspace.toml for cases where it gets corrupted. */
+  WorkspacesBackupFile: join(APP_DATA_DIR, "workspaces.toml.bak"),
   /**
    * Chromium dumpster directory. Don't put anything that isn't disposable.
    * Must be set before `app.whenReady()` (https://www.electronjs.org/docs/latest/api/app#appsetpathname-path)

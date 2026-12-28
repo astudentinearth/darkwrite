@@ -45,7 +45,8 @@
     "semver": "^7.7.4",
     "smol-toml": "^1.9.1",
     "write-file-atomic": "^8.0.0",
-    "zip-a-folder": "^3.1.9"
+    "zip-a-folder": "^3.1.9",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@darkwrite/config": "workspace:*",

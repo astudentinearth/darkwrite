@@ -343,6 +343,9 @@ importers:
       zip-a-folder:
         specifier: ^3.1.9
         version: 3.1.9
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@darkwrite/config':
         specifier: workspace:*
