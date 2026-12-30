@@ -11,6 +11,7 @@ import log from "electron-log/main.js";
 import { okAsync, safeTry } from "neverthrow";
 import { embedProtocolHandler } from "@/embed/embed-protocol-handler";
 import { BackupApiBridge } from "./api/backup.electron";
+import Config from "./config";
 import { setupCsp } from "./csp";
 import { db, initDatabase, migrateDatabaseOrExit } from "./db";
 import { initDevtools } from "./debug/server";
@@ -24,6 +25,7 @@ import { EmbedFileStore } from "./lib/blob-store";
 import { DesktopApiBridge } from "./lib/desktop-integration";
 import { isDev } from "./lib/dev";
 import { DocumentFileStore } from "./lib/document-store";
+import { ensureDirs } from "./lib/fs";
 import { CURRENT_VERSION, OnboardingService } from "./lib/onboarding-state";
 import { Paths } from "./lib/paths";
 import { updateCheckHandler } from "./lib/update";
@@ -49,6 +51,7 @@ import {
 } from "./workspace/workbench-manager";
 import { WorkspaceAPI } from "./workspace/workspace.handler";
 import { WorkspaceService } from "./workspace/workspace.service";
+import { WorkspaceManager } from "./workspace/workspace-manager";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -189,6 +192,8 @@ export const initv2 = () =>
     log.initialize();
     log.transports.file.level = isDev() ? "debug" : "info";
 
+    yield* ensureDirs(Config.AppData.ConfigDir);
+
     // FIXME: use TOML soon
     const settingsService = SettingsService(Paths.SETTINGS_PATH);
     yield* settingsService.loadFromFile();
@@ -196,7 +201,15 @@ export const initv2 = () =>
     // must happen after settings are loaded and before the menu is built
     initI18n(settingsService.getSettings().client.language);
 
-    const workbenchManager = WorkbenchManager(settingsService.getSettings);
+    const workspaceManager = WorkspaceManager({
+      workspacesFilePath: Config.AppData.WorkspacesFile,
+      workspacesFileBackupPath: Config.AppData.WorkspacesBackupFile,
+    });
+
+    const workbenchManager = WorkbenchManager(
+      settingsService.getSettings,
+      workspaceManager,
+    );
 
     setupAPI(
       WorkspaceManagerApiBridge(workbenchManager),

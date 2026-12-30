@@ -157,3 +157,5 @@ export function WorkspaceManager({
     removeWorkspace,
   };
 }
+
+export type WorkspaceManager = ReturnType<typeof WorkspaceManager>;
